@@ -6,14 +6,18 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Module\AppSettingController;
 use App\Http\Controllers\Module\AttendanceRegularizationsController;
 use App\Http\Controllers\Module\AttendancesController;
+use App\Http\Controllers\Module\BranchesController;
 use App\Http\Controllers\Module\DepartmentsController;
 use App\Http\Controllers\Module\DevicesController;
+use App\Http\Controllers\Module\EssController;
 use App\Http\Controllers\Module\HolidaysController;
 use App\Http\Controllers\Module\LeaveRequestsController;
 use App\Http\Controllers\Module\LeaveTypesController;
 use App\Http\Controllers\Module\LevelsController;
+use App\Http\Controllers\Module\PayrollSummaryController;
 use App\Http\Controllers\Module\PeopleController;
 use App\Http\Controllers\Module\PeopleCredentialsController;
+use App\Http\Controllers\Module\PeopleImportController;
 use App\Http\Controllers\Module\ReportsController;
 use App\Http\Controllers\Module\ShiftAssignmentsController;
 use App\Http\Controllers\Module\ShiftsController;
@@ -176,6 +180,33 @@ Route::middleware(['web', 'auth'])->group(static function (): void {
             Route::post('/{id}/revoke', [PeopleCredentialsController::class, 'revoke'])->name('people_credentials.revoke');
             Route::delete('/{id}', [PeopleCredentialsController::class, 'destroy'])->name('people_credentials.delete');
         });
+
+        Route::prefix('branches')->group(static function (): void {
+            Route::get('/', [BranchesController::class, 'index'])->name('branches');
+            Route::post('/', [BranchesController::class, 'store'])->name('branches.store');
+            Route::get('/create', [BranchesController::class, 'create'])->name('branches.create');
+            Route::get('/{id}/edit', [BranchesController::class, 'edit'])->name('branches.edit');
+            Route::put('/{id}', [BranchesController::class, 'update'])->name('branches.update');
+            Route::get('/{id}/show', [BranchesController::class, 'show'])->name('branches.show');
+            Route::delete('/{id}', [BranchesController::class, 'destroy'])->name('branches.delete');
+        });
+
+        Route::prefix('payroll_summary')->group(static function (): void {
+            Route::get('/', [PayrollSummaryController::class, 'index'])->name('payroll_summary');
+            Route::post('/export', [PayrollSummaryController::class, 'export'])->name('payroll_summary.export');
+        });
+
+        Route::prefix('people_import')->group(static function (): void {
+            Route::get('/', [PeopleImportController::class, 'index'])->name('people_import');
+            Route::get('/template', [PeopleImportController::class, 'template'])->name('people_import.template');
+            Route::post('/', [PeopleImportController::class, 'store'])->name('people_import.store');
+        });
+
+        Route::get('/my-attendance', [EssController::class, 'attendance'])->name('ess.attendance');
+        Route::get('/my-leaves', [EssController::class, 'leaves'])->name('ess.leaves');
+        Route::post('/my-leaves', [EssController::class, 'storeLeave'])->name('ess.leaves.store');
+        Route::get('/my-regularizations', [EssController::class, 'regularizations'])->name('ess.regularizations');
+        Route::post('/my-regularizations', [EssController::class, 'storeRegularization'])->name('ess.regularizations.store');
     });
 
     Route::prefix('home')->group(static function (): void {

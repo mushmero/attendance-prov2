@@ -14,6 +14,7 @@ use App\Services\RegularizationService;
 use Carbon\Carbon;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -35,9 +36,21 @@ class AttendanceRegularizationsController extends Controller
     public function index(): View
     {
         $data = [];
+        $user = auth()->user();
+        $managerProfileId = $user?->peopleProfile?->id;
+
         $regularizations = AttendanceRegularization::query()
             ->with(['person', 'attendance', 'reviewer'])
-            ->where('user_id', auth()->id())
+            ->when(! $user?->hasRole('Superadmin'), static function ($query) use ($user, $managerProfileId): void {
+                $query->where(static function ($scoped) use ($user, $managerProfileId): void {
+                    $scoped->where('user_id', $user?->id);
+                    if ($managerProfileId !== null) {
+                        $scoped->orWhereHas('person', static function ($personQuery) use ($managerProfileId): void {
+                            $personQuery->where('supervisor_id', $managerProfileId);
+                        });
+                    }
+                });
+            })
             ->orderByDesc('created_at')
             ->get();
 
@@ -159,10 +172,7 @@ class AttendanceRegularizationsController extends Controller
 
     public function show(string $id): View
     {
-        $data = AttendanceRegularization::query()
-            ->with(['person', 'attendance', 'reviewer'])
-            ->where('user_id', auth()->id())
-            ->findOrFail($id);
+        $data = $this->findAuthorizedOrFail($id, 'view');
 
         return view($this->viewPrefix.'.show', [
             'data' => $data,
@@ -173,7 +183,7 @@ class AttendanceRegularizationsController extends Controller
 
     public function approve(ReviewDecisionRequest $request, string $id): RedirectResponse
     {
-        $record = $this->findOwnedOrFail($id);
+        $record = $this->findAuthorizedOrFail($id, 'approve');
 
         try {
             $this->regularizationService->approve($record, auth()->user(), $request->validated('review_notes'));
@@ -187,7 +197,7 @@ class AttendanceRegularizationsController extends Controller
 
     public function reject(ReviewDecisionRequest $request, string $id): RedirectResponse
     {
-        $record = $this->findOwnedOrFail($id);
+        $record = $this->findAuthorizedOrFail($id, 'reject');
 
         try {
             $this->regularizationService->reject($record, auth()->user(), $request->validated('review_notes'));
@@ -201,7 +211,7 @@ class AttendanceRegularizationsController extends Controller
 
     public function destroy(string $id): RedirectResponse
     {
-        $record = $this->findOwnedOrFail($id);
+        $record = $this->findAuthorizedOrFail($id, 'delete');
 
         if ($record->status !== AttendanceRegularization::STATUS_PENDING) {
             flash('Only pending regularizations can be deleted')->error();
@@ -221,7 +231,7 @@ class AttendanceRegularizationsController extends Controller
 
     public function downloadAttachment(string $id): StreamedResponse
     {
-        $record = $this->findOwnedOrFail($id);
+        $record = $this->findAuthorizedOrFail($id, 'view');
 
         if (empty($record->attachment_path) || ! Storage::disk('local')->exists($record->attachment_path)) {
             abort(404);
@@ -230,10 +240,14 @@ class AttendanceRegularizationsController extends Controller
         return Storage::disk('local')->download($record->attachment_path);
     }
 
-    protected function findOwnedOrFail(string $id): AttendanceRegularization
+    protected function findAuthorizedOrFail(string $id, string $ability = 'view'): AttendanceRegularization
     {
-        return AttendanceRegularization::query()
-            ->where('user_id', auth()->id())
+        $record = AttendanceRegularization::query()
+            ->with(['person', 'attendance', 'reviewer'])
             ->findOrFail($id);
+
+        abort_unless(Gate::allows($ability, $record), 404);
+
+        return $record;
     }
 }

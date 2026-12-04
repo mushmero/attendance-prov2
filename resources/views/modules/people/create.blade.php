@@ -54,6 +54,60 @@
                             </x-adminlte-select2>
                         </div>
                     </div>
+
+                    <hr class="my-3">
+                    <h6 class="text-muted text-uppercase font-weight-bold small mb-3">Organization &amp; Employment</h6>
+                    <div class="row">
+                        <div class="col-12 col-md-6">
+                            <x-adminlte-select2 id="branch_id" name="branch_id" label="Branch" fgroup-class="row" label-class="col-md-2 control-label" igroup-class="col-md-10" igroup-size="md" :config="$configBranch" enable-old-support>
+                                <option/>
+                                @foreach ($branches as $branch)
+                                    <option value="{{ $branch->id }}" {{ (string) old('branch_id') === (string) $branch->id ? 'selected' : '' }}>
+                                        {{ $branch->name }} ({{ $branch->code }})
+                                    </option>
+                                @endforeach
+                            </x-adminlte-select2>
+
+                            <x-adminlte-select2 id="supervisor_id" name="supervisor_id" label="Supervisor" fgroup-class="row" label-class="col-md-2 control-label" igroup-class="col-md-10" igroup-size="md" :config="$configSupervisor" enable-old-support>
+                                <option/>
+                                @foreach ($supervisors as $supervisor)
+                                    <option value="{{ $supervisor->id }}" {{ (string) old('supervisor_id') === (string) $supervisor->id ? 'selected' : '' }}>
+                                        {{ $supervisor->fullname }} ({{ $supervisor->people_no }})
+                                    </option>
+                                @endforeach
+                            </x-adminlte-select2>
+
+                            <x-adminlte-select2 id="account_user_id" name="account_user_id" label="Login Account" fgroup-class="row" label-class="col-md-2 control-label" igroup-class="col-md-10" igroup-size="md" :config="$configAccountUser" enable-old-support>
+                                <option/>
+                                @foreach ($accountUsers as $accountUser)
+                                    <option value="{{ $accountUser->id }}" {{ (string) old('account_user_id') === (string) $accountUser->id ? 'selected' : '' }}>
+                                        {{ $accountUser->name }} ({{ $accountUser->email }})
+                                    </option>
+                                @endforeach
+                            </x-adminlte-select2>
+                        </div>
+
+                        <div class="col-12 col-md-6">
+                            <div class="form-group row">
+                                <label for="employment_status" class="col-md-2 control-label">Status</label>
+                                <div class="col-md-10">
+                                    @php $selectedStatus = old('employment_status', 'active'); @endphp
+                                    <select id="employment_status" name="employment_status" class="form-control @error('employment_status') is-invalid @enderror">
+                                        @foreach ($employmentStatuses as $statusOption)
+                                            <option value="{{ $statusOption }}" {{ $selectedStatus === $statusOption ? 'selected' : '' }}>
+                                                {{ ucfirst($statusOption) }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    @error('employment_status')
+                                        <div class="invalid-feedback d-block">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
+
+                            <x-adminlte-input name="joined_at" type="date" label="Joined Date" class="tabular-nums" fgroup-class="row" label-class="col-md-2 control-label" igroup-class="col-md-10" value="{{ old('joined_at') }}" enable-old-support/>
+                        </div>
+                    </div>
                     <x-slot name="footerSlot">
                         <a href="{{ route('people') }}">
                             <x-adminlte-button class="btn-flat" label="{{ __('adminlte::adminlte.back') }}" theme="default" icon="fas fa-chevron-left"/>

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -67,4 +68,9 @@ class User extends Authenticatable
     }
 
     protected $guard_name = 'web';
+
+    public function peopleProfile(): HasOne
+    {
+        return $this->hasOne(People::class, 'account_user_id');
+    }
 }

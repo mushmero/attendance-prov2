@@ -56,6 +56,10 @@ class DailyReconciliationService
         $people = People::query()->get();
 
         foreach ($people as $person) {
+            if (! $person->isActiveForClock()) {
+                continue;
+            }
+
             $shift = $this->shiftResolver->resolveForPerson($person, $targetDate);
 
             if ($shift === null) {

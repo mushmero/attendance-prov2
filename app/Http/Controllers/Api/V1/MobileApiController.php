@@ -280,12 +280,21 @@ class MobileApiController extends Controller
             return null;
         }
 
-        $query = People::query()->where('user_id', $userId);
-
+        $accountQuery = People::query()->where('account_user_id', $userId);
         if (is_string($peopleNo) && trim($peopleNo) !== '') {
-            $query->where('people_no', Str::upper(trim($peopleNo)));
+            $accountQuery->where('people_no', Str::upper(trim($peopleNo)));
         }
 
-        return $query->first();
+        $accountPerson = $accountQuery->first();
+        if ($accountPerson !== null) {
+            return $accountPerson;
+        }
+
+        $fallbackQuery = People::query()->where('user_id', $userId);
+        if (is_string($peopleNo) && trim($peopleNo) !== '') {
+            $fallbackQuery->where('people_no', Str::upper(trim($peopleNo)));
+        }
+
+        return $fallbackQuery->first();
     }
 }

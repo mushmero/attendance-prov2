@@ -7,13 +7,16 @@ namespace App\Http\Controllers\Module;
 use App\Helpers\Helper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StorePeopleRequest;
+use App\Models\Branch;
 use App\Models\Departments;
 use App\Models\Levels;
 use App\Models\People;
 use App\Models\Units;
+use App\Models\User;
 use App\Services\PeopleNumberGenerator;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class PeopleController extends Controller
@@ -29,9 +32,19 @@ class PeopleController extends Controller
     public function index(): View
     {
         $data = [];
+        $user = auth()->user();
+        $managerProfileId = $user?->peopleProfile?->id;
+
         $array = People::query()
-            ->with(['level', 'department', 'unit'])
-            ->where('user_id', auth()->id())
+            ->with(['level', 'department', 'unit', 'branch'])
+            ->when(! $user?->hasRole('Superadmin'), static function ($query) use ($user, $managerProfileId): void {
+                $query->where(static function ($scoped) use ($user, $managerProfileId): void {
+                    $scoped->where('user_id', $user?->id);
+                    if ($managerProfileId !== null) {
+                        $scoped->orWhere('supervisor_id', $managerProfileId);
+                    }
+                });
+            })
             ->get();
 
         $heads = [
@@ -98,6 +111,11 @@ class PeopleController extends Controller
             'level_id' => $validated['level'],
             'department_id' => $validated['department'] ?? null,
             'unit_id' => $validated['unit'] ?? null,
+            'branch_id' => $validated['branch_id'] ?? null,
+            'supervisor_id' => $validated['supervisor_id'] ?? null,
+            'account_user_id' => $validated['account_user_id'] ?? null,
+            'employment_status' => $validated['employment_status'] ?? People::STATUS_ACTIVE,
+            'joined_at' => $validated['joined_at'] ?? null,
             'user_id' => auth()->id(),
             'people_no' => $this->peopleNumberGenerator->generate(
                 'MY',
@@ -117,7 +135,8 @@ class PeopleController extends Controller
 
     public function show(string $id): View
     {
-        $data = $this->findOwnedOrFail($id);
+        $data = $this->findAuthorizedOrFail($id, 'view');
+        $data->load(['branch', 'supervisor', 'accountUser']);
 
         $now = Carbon::now();
         $monthStart = $now->copy()->startOfMonth()->toDateTimeString();
@@ -142,10 +161,10 @@ class PeopleController extends Controller
 
     public function edit(string $id): View
     {
-        $data = $this->findOwnedOrFail($id);
+        $data = $this->findAuthorizedOrFail($id, 'update');
 
         return view('modules.people.edit', array_merge(
-            $this->formSelectData(),
+            $this->formSelectData((int) $data->id),
             [
                 'data' => $data,
                 'title' => $this->title,
@@ -156,7 +175,7 @@ class PeopleController extends Controller
 
     public function update(StorePeopleRequest $request, string $id): RedirectResponse
     {
-        $person = $this->findOwnedOrFail($id);
+        $person = $this->findAuthorizedOrFail($id, 'update');
         $validated = $request->validated();
 
         $updated = $person->update([
@@ -170,6 +189,11 @@ class PeopleController extends Controller
             'level_id' => $validated['level'],
             'department_id' => $validated['department'] ?? null,
             'unit_id' => $validated['unit'] ?? null,
+            'branch_id' => $validated['branch_id'] ?? null,
+            'supervisor_id' => $validated['supervisor_id'] ?? null,
+            'account_user_id' => $validated['account_user_id'] ?? null,
+            'employment_status' => $validated['employment_status'] ?? $person->employment_status ?? People::STATUS_ACTIVE,
+            'joined_at' => $validated['joined_at'] ?? null,
         ]);
 
         if ($updated) {
@@ -183,7 +207,7 @@ class PeopleController extends Controller
 
     public function destroy(string $id): RedirectResponse
     {
-        $person = $this->findOwnedOrFail($id);
+        $person = $this->findAuthorizedOrFail($id, 'delete');
         $person->delete();
 
         flash($this->title.' deleted successfully')->success();
@@ -191,18 +215,57 @@ class PeopleController extends Controller
         return redirect()->route('people');
     }
 
-    private function findOwnedOrFail(string $id): People
+    private function findAuthorizedOrFail(string $id, string $ability = 'view'): People
     {
-        return People::query()
-            ->where('user_id', auth()->id())
-            ->findOrFail($id);
+        $person = People::query()->findOrFail($id);
+
+        abort_unless(Gate::allows($ability, $person), 404);
+
+        return $person;
     }
 
     /**
      * @return array<string, mixed>
      */
-    private function formSelectData(): array
+    private function formSelectData(?int $excludePersonId = null): array
     {
+        $user = auth()->user();
+        $isSuperadmin = $user?->hasRole('Superadmin') ?? false;
+
+        $branches = Branch::query()
+            ->where('is_active', true)
+            ->when(! $isSuperadmin, static function ($query) use ($user): void {
+                $query->where('user_id', $user?->id);
+            })
+            ->orderBy('name')
+            ->get();
+
+        $supervisors = People::query()
+            ->when(! $isSuperadmin, static function ($query) use ($user): void {
+                $query->where('user_id', $user?->id);
+            })
+            ->when($excludePersonId !== null, static function ($query) use ($excludePersonId): void {
+                $query->where('id', '!=', $excludePersonId);
+            })
+            ->orderBy('fullname')
+            ->get();
+
+        $accountUsers = User::query()
+            ->when(! $isSuperadmin, static function ($query) use ($excludePersonId): void {
+                $query->whereDoesntHave('roles', static function ($roleQuery): void {
+                    $roleQuery->where('name', 'Superadmin');
+                })->where(static function ($linkQuery) use ($excludePersonId): void {
+                    $linkQuery->whereDoesntHave('peopleProfile');
+                    if ($excludePersonId !== null) {
+                        $linkQuery->orWhereHas('peopleProfile', static function ($profileQuery) use ($excludePersonId): void {
+                            $profileQuery->where('id', $excludePersonId);
+                        });
+                    }
+                });
+            })
+            ->orderBy('name')
+            ->get(['id', 'name', 'email']);
+
         return [
             'gender' => ['Male', 'Female', 'Prefer Not To Say'],
             'configGender' => ['placeholder' => 'Select gender', 'allowClear' => true],
@@ -214,6 +277,13 @@ class PeopleController extends Controller
             'configDepartment' => ['placeholder' => 'Select department', 'allowClear' => true],
             'units' => Units::all(),
             'configUnit' => ['placeholder' => 'Select unit', 'allowClear' => true],
+            'branches' => $branches,
+            'configBranch' => ['placeholder' => 'Select branch', 'allowClear' => true],
+            'supervisors' => $supervisors,
+            'configSupervisor' => ['placeholder' => 'Select supervisor', 'allowClear' => true],
+            'accountUsers' => $accountUsers,
+            'configAccountUser' => ['placeholder' => 'Link login account', 'allowClear' => true],
+            'employmentStatuses' => People::EMPLOYMENT_STATUSES,
         ];
     }
 }

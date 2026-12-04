@@ -378,6 +378,43 @@ return [
             'icon' => 'fas fa-fw fa-id-card',
             'can' => 'people_credentials',
         ],
+        [
+            'text' => 'Branches',
+            'url' => 'branches',
+            'icon' => 'fas fa-fw fa-code-branch',
+            'can' => 'branches',
+        ],
+        [
+            'text' => 'Payroll Summary',
+            'url' => 'payroll_summary',
+            'icon' => 'fas fa-fw fa-file-invoice-dollar',
+            'can' => 'payroll_summary',
+        ],
+        [
+            'text' => 'Bulk Import',
+            'url' => 'people_import',
+            'icon' => 'fas fa-fw fa-file-upload',
+            'can' => 'people_import',
+        ],
+        ['header' => 'SELF-SERVICE'],
+        [
+            'text' => 'My Attendance',
+            'url' => 'my-attendance',
+            'icon' => 'fas fa-fw fa-user-check',
+            'can' => 'ess.attendance',
+        ],
+        [
+            'text' => 'My Leaves',
+            'url' => 'my-leaves',
+            'icon' => 'fas fa-fw fa-calendar-minus',
+            'can' => 'ess.leaves',
+        ],
+        [
+            'text' => 'My Regularizations',
+            'url' => 'my-regularizations',
+            'icon' => 'fas fa-fw fa-edit',
+            'can' => 'ess.regularizations',
+        ],
         ['config' => 'config'],
         [
             'text' => 'config',

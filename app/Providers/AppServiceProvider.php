@@ -6,12 +6,19 @@ namespace App\Providers;
 
 use App\Listeners\LoginSuccess;
 use App\Listeners\LogoutSuccess;
+use App\Models\AttendanceRegularization;
 use App\Models\Device;
+use App\Models\LeaveRequest;
+use App\Models\People;
+use App\Policies\LeaveRequestPolicy;
+use App\Policies\PeoplePolicy;
+use App\Policies\RegularizationPolicy;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
@@ -34,6 +41,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Gate::policy(People::class, PeoplePolicy::class);
+        Gate::policy(LeaveRequest::class, LeaveRequestPolicy::class);
+        Gate::policy(AttendanceRegularization::class, RegularizationPolicy::class);
+
         View::addNamespace('lapdash', resource_path('views/lapdash'));
         View::composer('lapdash::page', function (\Illuminate\View\View $v): void {
             $v->with('adminlte', $this->app->make(AdminLte::class));

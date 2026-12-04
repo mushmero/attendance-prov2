@@ -216,6 +216,13 @@ class AttendanceClockService
             ];
         }
 
+        if (! $person->isActiveForClock()) {
+            return [
+                'status' => 'error',
+                'message' => 'Staff account is not active for clock-in.',
+            ];
+        }
+
         $timezone = (string) config('app.timezone', 'UTC');
         $now = $punchedAt !== null
             ? $punchedAt->copy()->setTimezone($timezone)

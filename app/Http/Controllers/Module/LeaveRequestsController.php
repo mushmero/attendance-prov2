@@ -14,6 +14,7 @@ use App\Services\LeaveService;
 use Carbon\Carbon;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -35,9 +36,21 @@ class LeaveRequestsController extends Controller
     public function index(): View
     {
         $data = [];
+        $user = auth()->user();
+        $managerProfileId = $user?->peopleProfile?->id;
+
         $requests = LeaveRequest::query()
             ->with(['person', 'leaveType', 'reviewer'])
-            ->where('user_id', auth()->id())
+            ->when(! $user?->hasRole('Superadmin'), static function ($query) use ($user, $managerProfileId): void {
+                $query->where(static function ($scoped) use ($user, $managerProfileId): void {
+                    $scoped->where('user_id', $user?->id);
+                    if ($managerProfileId !== null) {
+                        $scoped->orWhereHas('person', static function ($personQuery) use ($managerProfileId): void {
+                            $personQuery->where('supervisor_id', $managerProfileId);
+                        });
+                    }
+                });
+            })
             ->orderByDesc('created_at')
             ->get();
 
@@ -163,10 +176,7 @@ class LeaveRequestsController extends Controller
 
     public function show(string $id): View
     {
-        $data = LeaveRequest::query()
-            ->with(['person', 'leaveType', 'reviewer'])
-            ->where('user_id', auth()->id())
-            ->findOrFail($id);
+        $data = $this->findAuthorizedOrFail($id, 'view');
 
         return view($this->viewPrefix.'.show', [
             'data' => $data,
@@ -177,7 +187,7 @@ class LeaveRequestsController extends Controller
 
     public function approve(ReviewDecisionRequest $request, string $id): RedirectResponse
     {
-        $record = $this->findOwnedOrFail($id);
+        $record = $this->findAuthorizedOrFail($id, 'approve');
 
         try {
             $this->leaveService->approve($record, auth()->user(), $request->validated('review_notes'));
@@ -191,7 +201,7 @@ class LeaveRequestsController extends Controller
 
     public function reject(ReviewDecisionRequest $request, string $id): RedirectResponse
     {
-        $record = $this->findOwnedOrFail($id);
+        $record = $this->findAuthorizedOrFail($id, 'reject');
 
         try {
             $this->leaveService->reject($record, auth()->user(), $request->validated('review_notes'));
@@ -205,7 +215,7 @@ class LeaveRequestsController extends Controller
 
     public function cancel(ReviewDecisionRequest $request, string $id): RedirectResponse
     {
-        $record = $this->findOwnedOrFail($id);
+        $record = $this->findAuthorizedOrFail($id, 'cancel');
 
         try {
             $this->leaveService->cancel($record, auth()->user(), $request->validated('review_notes'));
@@ -219,7 +229,7 @@ class LeaveRequestsController extends Controller
 
     public function destroy(string $id): RedirectResponse
     {
-        $record = $this->findOwnedOrFail($id);
+        $record = $this->findAuthorizedOrFail($id, 'delete');
 
         if ($record->status !== LeaveRequest::STATUS_PENDING) {
             flash('Only pending leave requests can be deleted')->error();
@@ -239,7 +249,7 @@ class LeaveRequestsController extends Controller
 
     public function downloadAttachment(string $id): StreamedResponse
     {
-        $record = $this->findOwnedOrFail($id);
+        $record = $this->findAuthorizedOrFail($id, 'view');
 
         if (empty($record->attachment_path) || ! Storage::disk('local')->exists($record->attachment_path)) {
             abort(404);
@@ -248,10 +258,14 @@ class LeaveRequestsController extends Controller
         return Storage::disk('local')->download($record->attachment_path);
     }
 
-    protected function findOwnedOrFail(string $id): LeaveRequest
+    protected function findAuthorizedOrFail(string $id, string $ability = 'view'): LeaveRequest
     {
-        return LeaveRequest::query()
-            ->where('user_id', auth()->id())
+        $record = LeaveRequest::query()
+            ->with(['person', 'leaveType', 'reviewer'])
             ->findOrFail($id);
+
+        abort_unless(Gate::allows($ability, $record), 404);
+
+        return $record;
     }
 }

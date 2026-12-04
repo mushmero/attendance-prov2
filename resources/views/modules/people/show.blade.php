@@ -35,6 +35,34 @@
                         <x-adminlte-input name="unit" label="Unit" fgroup-class="row" label-class="col-md-2 control-label" igroup-class="col-md-10" value="{{ $data->unit ? $data->unit->name : '' }}" readonly/>
                     </div>
                 </div>
+
+                @php
+                    $empStatus = $data->employment_status ?? 'active';
+                    $empStatusClass = match ($empStatus) {
+                        'active' => 'ap-pill-success',
+                        'probation' => 'ap-pill-warning',
+                        'suspended', 'resigned' => 'ap-pill-danger',
+                        default => 'ap-pill-neutral',
+                    };
+                @endphp
+                <hr class="my-3">
+                <h6 class="text-muted text-uppercase font-weight-bold small mb-3">Organization &amp; Employment</h6>
+                <div class="row">
+                    <div class="col-12 col-md-6">
+                        <x-adminlte-input name="branch" label="Branch" fgroup-class="row" label-class="col-md-2 control-label" igroup-class="col-md-10" value="{{ $data->branch ? $data->branch->name . ' (' . $data->branch->code . ')' : '-' }}" readonly/>
+                        <x-adminlte-input name="supervisor" label="Supervisor" fgroup-class="row" label-class="col-md-2 control-label" igroup-class="col-md-10" value="{{ $data->supervisor ? $data->supervisor->fullname . ' (' . $data->supervisor->people_no . ')' : '-' }}" readonly/>
+                        <x-adminlte-input name="account_user" label="Login Account" fgroup-class="row" label-class="col-md-2 control-label" igroup-class="col-md-10" value="{{ $data->accountUser ? $data->accountUser->name . ' (' . $data->accountUser->email . ')' : '-' }}" readonly/>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <div class="form-group row">
+                            <label class="col-md-2 control-label">Status</label>
+                            <div class="col-md-10 d-flex align-items-center">
+                                <span class="ap-pill {{ $empStatusClass }}">{{ ucfirst($empStatus) }}</span>
+                            </div>
+                        </div>
+                        <x-adminlte-input name="joined_at" label="Joined Date" class="tabular-nums" fgroup-class="row" label-class="col-md-2 control-label" igroup-class="col-md-10" value="{{ $data->joined_at ? $data->joined_at->format('Y-m-d') : '-' }}" readonly/>
+                    </div>
+                </div>
                 <div class="row">
                     <div class="col-12">                        
                         <x-adminlte-card title="{{ $table_kpi_title }} for {{ $data->people_no }}" theme="default" header-class="bg-gray" icon="fas fa-sm fa-chart-line" collapsible="collapsed">
