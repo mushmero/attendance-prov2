@@ -415,6 +415,11 @@ return [
             'icon' => 'fas fa-fw fa-edit',
             'can' => 'ess.regularizations',
         ],
+        [
+            'text' => 'Notifications',
+            'url' => 'notifications',
+            'icon' => 'fas fa-fw fa-bell',
+        ],
         ['config' => 'config'],
         [
             'text' => 'config',
@@ -474,6 +479,12 @@ return [
                     'icon' => 'fas fa-fw fa-file-alt',
                 ],
             ],
+        ],
+        [
+            'text' => 'System Health',
+            'url' => 'system/health',
+            'icon' => 'fas fa-fw fa-heartbeat',
+            'can' => 'system.health',
         ],
     ],
 

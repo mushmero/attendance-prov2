@@ -20,3 +20,5 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('attendance:reconcile-daily')->dailyAt('23:55');
+Schedule::command('devices:check-offline')->everyFifteenMinutes();
+Schedule::command('compliance:prune-records')->daily();

@@ -8,9 +8,11 @@ use App\Models\Attendance;
 use App\Models\AttendanceRegularization;
 use App\Models\People;
 use App\Models\User;
+use App\Notifications\WorkflowStatusNotification;
 use Carbon\Carbon;
 use DomainException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class RegularizationService
 {
@@ -40,7 +42,7 @@ class RegularizationService
             throw new DomainException('Requested clock-out must be after requested clock-in.');
         }
 
-        return AttendanceRegularization::create([
+        $regularization = AttendanceRegularization::create([
             'attendance_id' => $attendance?->id,
             'people_id' => $person->id,
             'target_date' => $targetDate->toDateString(),
@@ -51,6 +53,19 @@ class RegularizationService
             'status' => AttendanceRegularization::STATUS_PENDING,
             'user_id' => $userId ?? $person->user_id,
         ]);
+
+        $person->loadMissing(['supervisor.accountUser', 'user']);
+        $reviewerRecipient = $person->supervisor?->accountUser ?? $person->user;
+        $this->notifyWorkflow($reviewerRecipient, new WorkflowStatusNotification(
+            workflowType: 'regularization',
+            recordId: (int) $regularization->id,
+            status: 'submitted',
+            employeeName: (string) $person->fullname,
+            summary: 'Target date: '.$targetDate->toDateString(),
+            actionUrl: route('regularizations.show', $regularization->id),
+        ));
+
+        return $regularization;
     }
 
     /**
@@ -58,7 +73,7 @@ class RegularizationService
      */
     public function approve(AttendanceRegularization $regularization, User $reviewer, ?string $notes = null): AttendanceRegularization
     {
-        return DB::transaction(function () use ($regularization, $reviewer, $notes): AttendanceRegularization {
+        $approved = DB::transaction(function () use ($regularization, $reviewer, $notes): AttendanceRegularization {
             /** @var AttendanceRegularization $locked */
             $locked = AttendanceRegularization::query()
                 ->with(['person', 'attendance'])
@@ -161,8 +176,21 @@ class RegularizationService
                 'review_notes' => $notes,
             ]);
 
-            return $locked->fresh(['person', 'attendance', 'reviewer']);
+            return $locked->fresh(['person.accountUser', 'person.user', 'attendance', 'reviewer']);
         });
+
+        $recipient = $approved->person?->accountUser ?? $approved->person?->user;
+        $this->notifyWorkflow($recipient, new WorkflowStatusNotification(
+            workflowType: 'regularization',
+            recordId: (int) $approved->id,
+            status: 'approved',
+            employeeName: (string) ($approved->person?->fullname ?? 'Staff'),
+            summary: 'Target date: '.$approved->target_date->toDateString(),
+            reviewNotes: $notes,
+            actionUrl: route('ess.regularizations'),
+        ));
+
+        return $approved;
     }
 
     /**
@@ -170,7 +198,7 @@ class RegularizationService
      */
     public function reject(AttendanceRegularization $regularization, User $reviewer, ?string $notes = null): AttendanceRegularization
     {
-        return DB::transaction(function () use ($regularization, $reviewer, $notes): AttendanceRegularization {
+        $rejected = DB::transaction(function () use ($regularization, $reviewer, $notes): AttendanceRegularization {
             /** @var AttendanceRegularization $locked */
             $locked = AttendanceRegularization::query()->lockForUpdate()->findOrFail($regularization->id);
 
@@ -185,7 +213,36 @@ class RegularizationService
                 'review_notes' => $notes,
             ]);
 
-            return $locked->fresh(['person', 'attendance', 'reviewer']);
+            return $locked->fresh(['person.accountUser', 'person.user', 'attendance', 'reviewer']);
         });
+
+        $recipient = $rejected->person?->accountUser ?? $rejected->person?->user;
+        $this->notifyWorkflow($recipient, new WorkflowStatusNotification(
+            workflowType: 'regularization',
+            recordId: (int) $rejected->id,
+            status: 'rejected',
+            employeeName: (string) ($rejected->person?->fullname ?? 'Staff'),
+            summary: 'Target date: '.$rejected->target_date->toDateString(),
+            reviewNotes: $notes,
+            actionUrl: route('ess.regularizations'),
+        ));
+
+        return $rejected;
+    }
+
+    private function notifyWorkflow(?User $recipient, WorkflowStatusNotification $notification): void
+    {
+        if ($recipient === null) {
+            return;
+        }
+
+        try {
+            $recipient->notify($notification);
+        } catch (\Throwable $e) {
+            Log::warning('Failed to dispatch regularization workflow notification.', [
+                'recipient_id' => $recipient->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 }

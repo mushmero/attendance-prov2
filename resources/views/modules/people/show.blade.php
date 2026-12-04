@@ -146,6 +146,41 @@
                         </x-adminlte-card>
                     </div>
                 </div>
+                @php
+                    $canExportPii = \App\Helpers\Helper::urlHasPermission('people.export_pii') || (auth()->user()?->can('people.export_pii') ?? false);
+                    $canAnonymize = \App\Helpers\Helper::urlHasPermission('people.anonymize') || (auth()->user()?->can('people.anonymize') ?? false);
+                @endphp
+                @if ($canExportPii || $canAnonymize)
+                    <div class="row">
+                        <div class="col-12">
+                            <x-adminlte-card title="PDPA / GDPR Data Compliance" theme="default" icon="fas fa-sm fa-shield-alt" collapsible>
+                                <div class="d-flex flex-wrap align-items-center justify-content-between" style="gap: 1rem;">
+                                    <div>
+                                        <span class="font-weight-bold d-block">Data Subject Rights &amp; Erasure</span>
+                                        <span class="text-muted small">
+                                            Export a structured JSON copy of personal data or permanently anonymize PII while preserving attendance and payroll aggregates.
+                                        </span>
+                                    </div>
+                                    <div class="d-flex flex-wrap align-items-center" style="gap: 0.5rem;">
+                                        @if ($canExportPii)
+                                            <a href="{{ route('people.export_pii', $data->id) }}" class="btn btn-sm btn-outline-primary btn-flat">
+                                                <i class="fas fa-file-download mr-1" aria-hidden="true"></i> Export Personal Data (JSON)
+                                            </a>
+                                        @endif
+                                        @if ($canAnonymize)
+                                            <form action="{{ route('people.anonymize', $data->id) }}" method="post" class="js-confirm-action d-inline" data-confirm="Anonymize this staff member? All personal identifiable information (PII) will be permanently cleared and active hardware/NFC credentials will be revoked." data-confirm-title="Anonymize Staff" data-confirm-button="Yes, anonymize">
+                                                @csrf
+                                                <button type="submit" class="btn btn-sm btn-danger btn-flat">
+                                                    <i class="fas fa-user-secret mr-1" aria-hidden="true"></i> Anonymize Staff
+                                                </button>
+                                            </form>
+                                        @endif
+                                    </div>
+                                </div>
+                            </x-adminlte-card>
+                        </div>
+                    </div>
+                @endif
                 <x-slot name="footerSlot">
                     <a href="{{ route('people') }}">
                         <x-adminlte-button class="btn-flat" label="{{ __('adminlte::adminlte.back') }}" theme="default" icon="fas fa-chevron-left"/>

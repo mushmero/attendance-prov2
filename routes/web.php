@@ -7,6 +7,7 @@ use App\Http\Controllers\Module\AppSettingController;
 use App\Http\Controllers\Module\AttendanceRegularizationsController;
 use App\Http\Controllers\Module\AttendancesController;
 use App\Http\Controllers\Module\BranchesController;
+use App\Http\Controllers\Module\ComplianceController;
 use App\Http\Controllers\Module\DepartmentsController;
 use App\Http\Controllers\Module\DevicesController;
 use App\Http\Controllers\Module\EssController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\Module\HolidaysController;
 use App\Http\Controllers\Module\LeaveRequestsController;
 use App\Http\Controllers\Module\LeaveTypesController;
 use App\Http\Controllers\Module\LevelsController;
+use App\Http\Controllers\Module\NotificationsController;
 use App\Http\Controllers\Module\PayrollSummaryController;
 use App\Http\Controllers\Module\PeopleController;
 use App\Http\Controllers\Module\PeopleCredentialsController;
@@ -21,6 +23,7 @@ use App\Http\Controllers\Module\PeopleImportController;
 use App\Http\Controllers\Module\ReportsController;
 use App\Http\Controllers\Module\ShiftAssignmentsController;
 use App\Http\Controllers\Module\ShiftsController;
+use App\Http\Controllers\Module\SystemHealthController;
 use App\Http\Controllers\Module\UnitsController;
 use App\Http\Controllers\WelcomeController;
 use Illuminate\Support\Facades\Auth;
@@ -50,6 +53,8 @@ Route::middleware(['web', 'auth'])->group(static function (): void {
             Route::get('/{id}/edit', [PeopleController::class, 'edit'])->name('people.edit');
             Route::put('/{id}', [PeopleController::class, 'update'])->name('people.update');
             Route::get('/{id}/show', [PeopleController::class, 'show'])->name('people.show');
+            Route::post('/{id}/anonymize', [ComplianceController::class, 'anonymize'])->name('people.anonymize');
+            Route::get('/{id}/export-pii', [ComplianceController::class, 'exportPii'])->name('people.export_pii');
             Route::delete('/{id}', [PeopleController::class, 'destroy'])->name('people.delete');
         });
 
@@ -207,6 +212,14 @@ Route::middleware(['web', 'auth'])->group(static function (): void {
         Route::post('/my-leaves', [EssController::class, 'storeLeave'])->name('ess.leaves.store');
         Route::get('/my-regularizations', [EssController::class, 'regularizations'])->name('ess.regularizations');
         Route::post('/my-regularizations', [EssController::class, 'storeRegularization'])->name('ess.regularizations.store');
+
+        Route::get('/system/health', [SystemHealthController::class, 'index'])->name('system.health');
+    });
+
+    Route::prefix('notifications')->group(static function (): void {
+        Route::get('/', [NotificationsController::class, 'index'])->name('notifications.index');
+        Route::post('/read-all', [NotificationsController::class, 'markAllRead'])->name('notifications.read_all');
+        Route::post('/{id}/read', [NotificationsController::class, 'markRead'])->name('notifications.read');
     });
 
     Route::prefix('home')->group(static function (): void {

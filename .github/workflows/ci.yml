@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  ci:
+    name: PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.3', '8.4']
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, xml, ctype, iconv, intl, pdo_sqlite, gd, zip
+          coverage: none
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Install NPM dependencies
+        run: npm ci
+
+      - name: Security audit (Composer)
+        run: composer audit
+
+      - name: Security audit (NPM)
+        run: npm audit --audit-level=high
+
+      - name: Code style check (Pint)
+        run: php vendor/bin/pint --test
+
+      - name: Static analysis (PHPStan)
+        run: php vendor/bin/phpstan analyse app --memory-limit=512M
+
+      - name: Run test suite (Pest)
+        run: php vendor/bin/pest
+
+      - name: Build frontend assets
+        run: npm run build

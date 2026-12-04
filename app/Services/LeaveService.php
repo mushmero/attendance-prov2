@@ -10,10 +10,12 @@ use App\Models\LeaveRequest;
 use App\Models\LeaveType;
 use App\Models\People;
 use App\Models\User;
+use App\Notifications\WorkflowStatusNotification;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 use DomainException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class LeaveService
 {
@@ -109,7 +111,7 @@ class LeaveService
             throw new DomainException('Insufficient leave balance for the selected leave type.');
         }
 
-        return LeaveRequest::create([
+        $leaveRequest = LeaveRequest::create([
             'people_id' => $person->id,
             'leave_type_id' => $leaveType->id,
             'start_date' => $startDate->toDateString(),
@@ -121,6 +123,19 @@ class LeaveService
             'status' => LeaveRequest::STATUS_PENDING,
             'user_id' => $userId ?? $person->user_id,
         ]);
+
+        $person->loadMissing(['supervisor.accountUser', 'user']);
+        $reviewerRecipient = $person->supervisor?->accountUser ?? $person->user;
+        $this->notifyWorkflow($reviewerRecipient, new WorkflowStatusNotification(
+            workflowType: 'leave',
+            recordId: (int) $leaveRequest->id,
+            status: 'submitted',
+            employeeName: (string) $person->fullname,
+            summary: "{$leaveType->name}: {$startDate->toDateString()} to {$endDate->toDateString()} ({$totalDays} day(s))",
+            actionUrl: route('leave_requests.show', $leaveRequest->id),
+        ));
+
+        return $leaveRequest;
     }
 
     /**
@@ -128,7 +143,7 @@ class LeaveService
      */
     public function approve(LeaveRequest $leaveRequest, User $reviewer, ?string $notes = null): LeaveRequest
     {
-        return DB::transaction(function () use ($leaveRequest, $reviewer, $notes): LeaveRequest {
+        $approved = DB::transaction(function () use ($leaveRequest, $reviewer, $notes): LeaveRequest {
             /** @var LeaveRequest $lockedRequest */
             $lockedRequest = LeaveRequest::query()
                 ->with(['person', 'leaveType'])
@@ -177,8 +192,21 @@ class LeaveService
 
             $this->markAttendanceOnLeave($lockedRequest, $person);
 
-            return $lockedRequest->fresh(['person', 'leaveType', 'reviewer']);
+            return $lockedRequest->fresh(['person.accountUser', 'person.user', 'leaveType', 'reviewer']);
         });
+
+        $recipient = $approved->person?->accountUser ?? $approved->person?->user;
+        $this->notifyWorkflow($recipient, new WorkflowStatusNotification(
+            workflowType: 'leave',
+            recordId: (int) $approved->id,
+            status: 'approved',
+            employeeName: (string) ($approved->person?->fullname ?? 'Staff'),
+            summary: "{$approved->leaveType?->name}: {$approved->start_date->toDateString()} to {$approved->end_date->toDateString()}",
+            reviewNotes: $notes,
+            actionUrl: route('ess.leaves'),
+        ));
+
+        return $approved;
     }
 
     /**
@@ -186,7 +214,7 @@ class LeaveService
      */
     public function reject(LeaveRequest $leaveRequest, User $reviewer, ?string $notes = null): LeaveRequest
     {
-        return DB::transaction(function () use ($leaveRequest, $reviewer, $notes): LeaveRequest {
+        $rejected = DB::transaction(function () use ($leaveRequest, $reviewer, $notes): LeaveRequest {
             /** @var LeaveRequest $lockedRequest */
             $lockedRequest = LeaveRequest::query()->lockForUpdate()->findOrFail($leaveRequest->id);
 
@@ -201,8 +229,21 @@ class LeaveService
                 'review_notes' => $notes,
             ]);
 
-            return $lockedRequest->fresh(['person', 'leaveType', 'reviewer']);
+            return $lockedRequest->fresh(['person.accountUser', 'person.user', 'leaveType', 'reviewer']);
         });
+
+        $recipient = $rejected->person?->accountUser ?? $rejected->person?->user;
+        $this->notifyWorkflow($recipient, new WorkflowStatusNotification(
+            workflowType: 'leave',
+            recordId: (int) $rejected->id,
+            status: 'rejected',
+            employeeName: (string) ($rejected->person?->fullname ?? 'Staff'),
+            summary: "{$rejected->leaveType?->name}: {$rejected->start_date->toDateString()} to {$rejected->end_date->toDateString()}",
+            reviewNotes: $notes,
+            actionUrl: route('ess.leaves'),
+        ));
+
+        return $rejected;
     }
 
     /**
@@ -309,6 +350,22 @@ class LeaveService
                 ->whereNull('clock_in')
                 ->whereDate('scheduled_in', $dateStr)
                 ->delete();
+        }
+    }
+
+    private function notifyWorkflow(?User $recipient, WorkflowStatusNotification $notification): void
+    {
+        if ($recipient === null) {
+            return;
+        }
+
+        try {
+            $recipient->notify($notification);
+        } catch (\Throwable $e) {
+            Log::warning('Failed to dispatch leave workflow notification.', [
+                'recipient_id' => $recipient->id,
+                'error' => $e->getMessage(),
+            ]);
         }
     }
 }

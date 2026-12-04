@@ -7,7 +7,9 @@ namespace App\Services;
 use App\Models\AppSetting;
 use App\Models\Attendance;
 use App\Models\People;
+use App\Notifications\LateArrivalAlertNotification;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class AttendanceClockService
@@ -15,6 +17,7 @@ class AttendanceClockService
     public function __construct(
         private readonly ShiftResolverService $shiftResolver,
         private readonly TimeCalculationService $timeCalculator,
+        private readonly TimezonePresenter $timezonePresenter,
     ) {}
 
     /**
@@ -207,7 +210,11 @@ class AttendanceClockService
         ?array $metadata = null,
     ): array {
         $peopleNo = Str::upper(trim($peopleNo));
-        $person = $peopleNo !== '' ? People::where('people_no', $peopleNo)->first() : null;
+        $person = $peopleNo !== ''
+            ? People::with(['branch', 'supervisor.accountUser', 'user'])
+                ->where('people_no', $peopleNo)
+                ->first()
+            : null;
 
         if ($person === null) {
             return [
@@ -223,10 +230,11 @@ class AttendanceClockService
             ];
         }
 
-        $timezone = (string) config('app.timezone', 'UTC');
+        $storageTimezone = (string) config('app.timezone', 'UTC');
+        $evalTimezone = $this->timezonePresenter->resolveTimezone($person);
         $now = $punchedAt !== null
-            ? $punchedAt->copy()->setTimezone($timezone)
-            : Carbon::now($timezone);
+            ? $punchedAt->copy()->setTimezone($evalTimezone)
+            : Carbon::now($evalTimezone);
         $shift = $this->shiftResolver->resolveForPerson($person, $now);
 
         if ($shift !== null) {
@@ -239,13 +247,15 @@ class AttendanceClockService
             $isHoliday = $this->shiftResolver->isHoliday($anchorDate, $person);
             $metrics = $this->timeCalculator->calculateClockInMetrics($shift, $now, $isHoliday, $anchorDate);
 
+            $scheduledInStorage = $metrics['scheduled_in']->copy()->setTimezone($storageTimezone)->toDateTimeString();
+            $scheduledOutStorage = $metrics['scheduled_out']->copy()->setTimezone($storageTimezone)->toDateTimeString();
+            $windowStartStorage = $metrics['scheduled_in']->copy()->subHours(4)->setTimezone($storageTimezone)->toDateTimeString();
+            $clockInStorage = $now->copy()->setTimezone($storageTimezone)->toDateTimeString();
+
             $alreadyClockedIn = Attendance::where('people_no', $peopleNo)
-                ->where(static function ($query) use ($metrics): void {
-                    $query->where('scheduled_in', $metrics['scheduled_in']->toDateTimeString())
-                        ->orWhereBetween('clock_in', [
-                            $metrics['scheduled_in']->copy()->subHours(4)->toDateTimeString(),
-                            $metrics['scheduled_out']->toDateTimeString(),
-                        ]);
+                ->where(static function ($query) use ($scheduledInStorage, $windowStartStorage, $scheduledOutStorage): void {
+                    $query->where('scheduled_in', $scheduledInStorage)
+                        ->orWhereBetween('clock_in', [$windowStartStorage, $scheduledOutStorage]);
                 })
                 ->exists();
 
@@ -259,9 +269,9 @@ class AttendanceClockService
             $attendance = Attendance::create([
                 'people_no' => $peopleNo,
                 'shift_id' => $shift->id,
-                'scheduled_in' => $metrics['scheduled_in']->toDateTimeString(),
-                'scheduled_out' => $metrics['scheduled_out']->toDateTimeString(),
-                'clock_in' => $now->toDateTimeString(),
+                'scheduled_in' => $scheduledInStorage,
+                'scheduled_out' => $scheduledOutStorage,
+                'clock_in' => $clockInStorage,
                 'status' => $metrics['status'],
                 'late_minutes' => $metrics['late_minutes'],
                 'is_holiday' => $metrics['is_holiday'],
@@ -273,6 +283,10 @@ class AttendanceClockService
                 'metadata' => $metadata,
             ]);
 
+            if ($attendance->status === 'Late') {
+                $this->dispatchLateArrivalNotification($person, $attendance);
+            }
+
             return [
                 'status' => 'success',
                 'message' => 'Clock in succesfull.',
@@ -280,8 +294,8 @@ class AttendanceClockService
             ];
         }
 
-        $startOfDay = $now->copy()->startOfDay()->toDateTimeString();
-        $endOfDay = $now->copy()->endOfDay()->toDateTimeString();
+        $startOfDay = $now->copy()->startOfDay()->setTimezone($storageTimezone)->toDateTimeString();
+        $endOfDay = $now->copy()->endOfDay()->setTimezone($storageTimezone)->toDateTimeString();
 
         $alreadyClockedIn = Attendance::where('people_no', $peopleNo)
             ->whereBetween('clock_in', [$startOfDay, $endOfDay])
@@ -303,12 +317,12 @@ class AttendanceClockService
             ];
         }
 
-        $limitDateTime = Carbon::parse($now->toDateString().' '.$timeLimit, $timezone);
+        $limitDateTime = Carbon::parse($now->toDateString().' '.$timeLimit, $evalTimezone);
         $status = $now->lt($limitDateTime) ? 'Normal' : 'Late';
 
         $attendance = Attendance::create([
             'people_no' => $peopleNo,
-            'clock_in' => $now->toDateTimeString(),
+            'clock_in' => $now->copy()->setTimezone($storageTimezone)->toDateTimeString(),
             'status' => $status,
             'clock_method' => $clockMethod,
             'device_id' => $deviceId,
@@ -317,6 +331,10 @@ class AttendanceClockService
             'longitude' => $longitude,
             'metadata' => $metadata,
         ]);
+
+        if ($attendance->status === 'Late') {
+            $this->dispatchLateArrivalNotification($person, $attendance);
+        }
 
         return [
             'status' => 'success',
@@ -338,19 +356,23 @@ class AttendanceClockService
         ?array $metadata = null,
     ): array {
         $peopleNo = Str::upper(trim($peopleNo));
-        if ($peopleNo === '' || ! People::where('people_no', $peopleNo)->exists()) {
+        $person = $peopleNo !== '' ? People::with('branch')->where('people_no', $peopleNo)->first() : null;
+        if ($person === null) {
             return [
                 'status' => 'error',
                 'message' => 'Unable to find staff. Please refer to management',
             ];
         }
 
-        $timezone = (string) config('app.timezone', 'UTC');
+        $storageTimezone = (string) config('app.timezone', 'UTC');
+        $evalTimezone = $this->timezonePresenter->resolveTimezone($person);
+
         $now = $punchedAt !== null
-            ? $punchedAt->copy()->setTimezone($timezone)
-            : Carbon::now($timezone);
-        $startOfDay = $now->copy()->startOfDay()->toDateTimeString();
-        $endOfDay = $now->copy()->endOfDay()->toDateTimeString();
+            ? $punchedAt->copy()->setTimezone($storageTimezone)
+            : Carbon::now($storageTimezone);
+        $localNow = $now->copy()->setTimezone($evalTimezone);
+        $startOfDay = $localNow->copy()->startOfDay()->setTimezone($storageTimezone)->toDateTimeString();
+        $endOfDay = $localNow->copy()->endOfDay()->setTimezone($storageTimezone)->toDateTimeString();
 
         $openRecord = $this->findOpenRecord($peopleNo, $now);
 
@@ -374,7 +396,7 @@ class AttendanceClockService
             ];
         }
 
-        $clockIn = Carbon::parse($openRecord->clock_in, $timezone);
+        $clockIn = Carbon::parse($openRecord->clock_in, $storageTimezone);
         if ($now->lte($clockIn)) {
             return [
                 'status' => 'error',
@@ -388,8 +410,11 @@ class AttendanceClockService
 
         if ($openRecord->shift !== null) {
             $scheduledOut = $openRecord->scheduled_out !== null
-                ? Carbon::parse($openRecord->scheduled_out, $timezone)
-                : $this->timeCalculator->scheduledWindow($openRecord->shift, $clockIn)['scheduled_out'];
+                ? Carbon::parse($openRecord->scheduled_out, $storageTimezone)
+                : $this->timeCalculator->scheduledWindow(
+                    $openRecord->shift,
+                    $clockIn->copy()->setTimezone($evalTimezone)
+                )['scheduled_out']->copy()->setTimezone($storageTimezone);
 
             $metrics = $this->timeCalculator->calculateClockOutMetrics(
                 $openRecord->shift,
@@ -476,5 +501,21 @@ class AttendanceClockService
         $configValue = config('attendance.clock_in_time_limit');
 
         return is_string($configValue) && trim($configValue) !== '' ? trim($configValue) : null;
+    }
+
+    private function dispatchLateArrivalNotification(People $person, Attendance $attendance): void
+    {
+        try {
+            $recipient = $person->supervisor?->accountUser ?? $person->user;
+            if ($recipient !== null) {
+                $recipient->notify(new LateArrivalAlertNotification($person, $attendance));
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Failed to dispatch late arrival notification.', [
+                'people_id' => $person->id,
+                'attendance_id' => $attendance->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 }
