@@ -73,11 +73,14 @@ class RolesController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255', 'unique:roles,name'],
-            'systemPermissions' => ['required', 'array'],
-            'permissions' => ['required', 'array'],
+            'systemPermissions' => ['nullable', 'array'],
+            'permissions' => ['nullable', 'array'],
         ]);
 
-        $selectedPermissions = array_merge($validated['systemPermissions'], $validated['permissions']);
+        $selectedPermissions = array_merge(
+            $validated['systemPermissions'] ?? [],
+            $validated['permissions'] ?? []
+        );
         $permissions = $this->getSelectedPermissionsId($selectedPermissions);
 
         $role = Role::create(['name' => $validated['name']]);
@@ -116,11 +119,14 @@ class RolesController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255', Rule::unique('roles', 'name')->ignore($role->id)],
-            'systemPermissions' => ['required', 'array'],
-            'permissions' => ['required', 'array'],
+            'systemPermissions' => ['nullable', 'array'],
+            'permissions' => ['nullable', 'array'],
         ]);
 
-        $selectedPermissions = array_merge($validated['systemPermissions'], $validated['permissions']);
+        $selectedPermissions = array_merge(
+            $validated['systemPermissions'] ?? [],
+            $validated['permissions'] ?? []
+        );
         $permissions = $this->getSelectedPermissionsId($selectedPermissions);
 
         $role->name = $validated['name'];
@@ -175,11 +181,13 @@ class RolesController extends Controller
     {
         $permissionID = [];
         foreach ($permissions as $permission) {
-            $explodePermission = explode('.', $permission);
-            if (count($explodePermission) === 2 && $explodePermission[0] === $explodePermission[1]) {
-                $permissionID[] = Permission::findByName($explodePermission[1]);
-            } else {
-                $permissionID[] = Permission::findByName($permission);
+            $explodePermission = explode('.', (string) $permission);
+            $name = (count($explodePermission) === 2 && $explodePermission[0] === $explodePermission[1])
+                ? $explodePermission[1]
+                : (string) $permission;
+
+            if ($name !== '') {
+                $permissionID[] = Permission::findOrCreate($name, 'web');
             }
         }
 
