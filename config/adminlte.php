@@ -329,6 +329,25 @@ return [
             'url' => 'reports',
             'icon' => 'fas fa-fw fa-file',
         ],
+        ['header' => 'WORKFORCE'],
+        [
+            'text' => 'Shifts',
+            'url' => 'shifts',
+            'icon' => 'fas fa-fw fa-clock',
+            'can' => 'shifts',
+        ],
+        [
+            'text' => 'Shift Assignments',
+            'url' => 'shift_assignments',
+            'icon' => 'fas fa-fw fa-calendar-check',
+            'can' => 'shift_assignments',
+        ],
+        [
+            'text' => 'Holidays',
+            'url' => 'holidays',
+            'icon' => 'fas fa-fw fa-umbrella-beach',
+            'can' => 'holidays',
+        ],
         ['config' => 'config'],
         [
             'text' => 'config',

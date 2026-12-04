@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -40,5 +41,10 @@ class Units extends Model
     public function user()
     {
         return $this->hasOne(User::class, 'id', 'user_id')->withTrashed();
+    }
+
+    public function shiftAssignments(): MorphMany
+    {
+        return $this->morphMany(ShiftAssignment::class, 'assignable');
     }
 }

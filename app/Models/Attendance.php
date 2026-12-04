@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -19,9 +20,17 @@ class Attendance extends Model
             ->useLogName('Attendance')
             ->logOnly([
                 'people_no',
+                'shift_id',
+                'scheduled_in',
+                'scheduled_out',
                 'clock_in',
                 'clock_out',
                 'status',
+                'late_minutes',
+                'early_leave_minutes',
+                'worked_minutes',
+                'overtime_minutes',
+                'is_holiday',
                 'clock_method',
                 'device_id',
                 'created_at',
@@ -38,9 +47,17 @@ class Attendance extends Model
      */
     protected $fillable = [
         'people_no',
+        'shift_id',
+        'scheduled_in',
+        'scheduled_out',
         'clock_in',
         'clock_out',
         'status',
+        'late_minutes',
+        'early_leave_minutes',
+        'worked_minutes',
+        'overtime_minutes',
+        'is_holiday',
         'clock_method',
         'device_id',
     ];
@@ -53,8 +70,20 @@ class Attendance extends Model
     protected function casts(): array
     {
         return [
+            'scheduled_in' => 'datetime',
+            'scheduled_out' => 'datetime',
             'clock_in' => 'datetime',
             'clock_out' => 'datetime',
+            'late_minutes' => 'integer',
+            'early_leave_minutes' => 'integer',
+            'worked_minutes' => 'integer',
+            'overtime_minutes' => 'integer',
+            'is_holiday' => 'boolean',
         ];
+    }
+
+    public function shift(): BelongsTo
+    {
+        return $this->belongsTo(Shift::class, 'shift_id');
     }
 }

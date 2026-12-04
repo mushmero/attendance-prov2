@@ -19,9 +19,61 @@ $(document).ready(function() {
 
     initConfirmActions();
     initPasswordToggle();
+    initShiftAssignmentTargetSelect();
     refreshTime();
     setInterval(refreshTime, 1000);
 });
+
+function initShiftAssignmentTargetSelect() {
+    var $forms = $('form.js-shift-assignment-form');
+    if (!$forms.length) {
+        return;
+    }
+
+    $forms.each(function() {
+        var $form = $(this);
+        var $typeSelect = $form.find('select[name="assignable_type"]');
+        var $targetSelect = $form.find('select[name="assignable_id"]');
+
+        if (!$typeSelect.length || !$targetSelect.length) {
+            return;
+        }
+
+        var rawOptions = $targetSelect.attr('data-options') || '{}';
+        var optionsByType = {};
+        try {
+            optionsByType = JSON.parse(rawOptions);
+        } catch (err) {
+            optionsByType = {};
+        }
+
+        var renderOptions = function(typeKey, selectedId) {
+            var items = Array.isArray(optionsByType[typeKey]) ? optionsByType[typeKey] : [];
+            var selectEl = $targetSelect.get(0);
+            selectEl.innerHTML = '';
+
+            var placeholder = document.createElement('option');
+            placeholder.value = '';
+            placeholder.textContent = '-- Select Target --';
+            selectEl.appendChild(placeholder);
+
+            items.forEach(function(item) {
+                var option = document.createElement('option');
+                option.value = String(item.id);
+                option.textContent = String(item.label);
+                if (selectedId && String(item.id) === String(selectedId)) {
+                    option.selected = true;
+                }
+                selectEl.appendChild(option);
+            });
+        };
+
+        $typeSelect.on('change', function() {
+            $targetSelect.attr('data-selected', '');
+            renderOptions($(this).val(), '');
+        });
+    });
+}
 
 function initPasswordToggle() {
     $(document).on('click', '.js-toggle-password', function() {

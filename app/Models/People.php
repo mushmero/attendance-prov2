@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -78,5 +79,10 @@ class People extends Model
     public function attendance()
     {
         return $this->hasMany(Attendance::class, 'people_no', 'people_no');
+    }
+
+    public function shiftAssignments(): MorphMany
+    {
+        return $this->morphMany(ShiftAssignment::class, 'assignable');
     }
 }

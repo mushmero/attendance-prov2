@@ -6,9 +6,12 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Module\AppSettingController;
 use App\Http\Controllers\Module\AttendancesController;
 use App\Http\Controllers\Module\DepartmentsController;
+use App\Http\Controllers\Module\HolidaysController;
 use App\Http\Controllers\Module\LevelsController;
 use App\Http\Controllers\Module\PeopleController;
 use App\Http\Controllers\Module\ReportsController;
+use App\Http\Controllers\Module\ShiftAssignmentsController;
+use App\Http\Controllers\Module\ShiftsController;
 use App\Http\Controllers\Module\UnitsController;
 use App\Http\Controllers\WelcomeController;
 use Illuminate\Support\Facades\Auth;
@@ -84,6 +87,36 @@ Route::middleware(['web', 'auth'])->group(static function (): void {
         Route::prefix('reports')->group(static function (): void {
             Route::get('/', [ReportsController::class, 'index'])->name('reports');
             Route::post('/export', [ReportsController::class, 'export'])->name('reports.export');
+        });
+
+        Route::prefix('shifts')->group(static function (): void {
+            Route::get('/', [ShiftsController::class, 'index'])->name('shifts');
+            Route::post('/', [ShiftsController::class, 'store'])->name('shifts.store');
+            Route::get('/create', [ShiftsController::class, 'create'])->name('shifts.create');
+            Route::get('/{id}/edit', [ShiftsController::class, 'edit'])->name('shifts.edit');
+            Route::put('/{id}', [ShiftsController::class, 'update'])->name('shifts.update');
+            Route::get('/{id}/show', [ShiftsController::class, 'show'])->name('shifts.show');
+            Route::delete('/{id}', [ShiftsController::class, 'destroy'])->name('shifts.delete');
+        });
+
+        Route::prefix('shift_assignments')->group(static function (): void {
+            Route::get('/', [ShiftAssignmentsController::class, 'index'])->name('shift_assignments');
+            Route::post('/', [ShiftAssignmentsController::class, 'store'])->name('shift_assignments.store');
+            Route::get('/create', [ShiftAssignmentsController::class, 'create'])->name('shift_assignments.create');
+            Route::get('/{id}/edit', [ShiftAssignmentsController::class, 'edit'])->name('shift_assignments.edit');
+            Route::put('/{id}', [ShiftAssignmentsController::class, 'update'])->name('shift_assignments.update');
+            Route::get('/{id}/show', [ShiftAssignmentsController::class, 'show'])->name('shift_assignments.show');
+            Route::delete('/{id}', [ShiftAssignmentsController::class, 'destroy'])->name('shift_assignments.delete');
+        });
+
+        Route::prefix('holidays')->group(static function (): void {
+            Route::get('/', [HolidaysController::class, 'index'])->name('holidays');
+            Route::post('/', [HolidaysController::class, 'store'])->name('holidays.store');
+            Route::get('/create', [HolidaysController::class, 'create'])->name('holidays.create');
+            Route::get('/{id}/edit', [HolidaysController::class, 'edit'])->name('holidays.edit');
+            Route::put('/{id}', [HolidaysController::class, 'update'])->name('holidays.update');
+            Route::get('/{id}/show', [HolidaysController::class, 'show'])->name('holidays.show');
+            Route::delete('/{id}', [HolidaysController::class, 'destroy'])->name('holidays.delete');
         });
     });
 
