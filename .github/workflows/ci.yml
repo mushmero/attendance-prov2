@@ -6,15 +6,18 @@ on:
   pull_request:
     branches: [main, master]
 
+permissions:
+  contents: read
+
 jobs:
   ci:
-    name: PHP ${{ matrix.php }}
+    name: PHP ${{ matrix.php }} / Node 24
     runs-on: ubuntu-latest
 
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.3', '8.4']
+        php: ['8.5']
 
     steps:
       - name: Checkout repository
@@ -24,23 +27,39 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: mbstring, xml, ctype, iconv, intl, pdo_sqlite, gd, zip
+          extensions: mbstring, xml, ctype, iconv, intl, pdo_sqlite, gd, zip, fileinfo, dom
+          tools: composer:v2
           coverage: none
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'npm'
+
+      - name: Cache Composer packages
+        uses: actions/cache@v4
+        with:
+          path: vendor
+          key: composer-${{ runner.os }}-php-${{ matrix.php }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-php-${{ matrix.php }}-
 
       - name: Install Composer dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
 
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate --ansi
+
       - name: Install NPM dependencies
         run: npm ci
 
+      - name: Build frontend assets
+        run: npm run build
+
       - name: Security audit (Composer)
-        run: composer audit
+        run: composer audit --no-interaction
 
       - name: Security audit (NPM)
         run: npm audit --audit-level=high
@@ -53,6 +72,3 @@ jobs:
 
       - name: Run test suite (Pest)
         run: php vendor/bin/pest
-
-      - name: Build frontend assets
-        run: npm run build
