@@ -1,12 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
-use Carbon\Carbon;
-use Mushmero\Lapdash\Models\User;
+use Illuminate\Support\Str;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
@@ -14,29 +16,38 @@ class AdminUserSeeder extends Seeder
 {
     /**
      * Run the database seeds.
-     *
-     * @return void
      */
-    public function run()
+    public function run(): void
     {
         $this->createAdminUser();
     }
 
-    public function createAdminUser()
+    public function createAdminUser(): void
     {
-        $user = User::create([
-            'name' => 'Super Admin',
-            'email' => 'admin@lapdash.com',
-            'password' => Hash::make('Sup3r@dm!n'),
-            'created_at' => Carbon::now(),
-        ]);    
+        if (app()->environment('production') && empty(env('ADMIN_SEED_PASSWORD'))) {
+            $this->command?->warn('Skipping AdminUserSeeder in production: set ADMIN_SEED_PASSWORD to seed an admin account.');
 
-        $role = Role::where(['name' => 'Superadmin'])->first();
+            return;
+        }
 
-        $permissions = Permission::pluck('id','id')->all();   
+        $email = env('ADMIN_SEED_EMAIL', 'admin@lapdash.com');
+        $password = env('ADMIN_SEED_PASSWORD') ?: Str::password(20);
 
-        $role->syncPermissions($permissions);    
+        $user = User::firstOrCreate(
+            ['email' => $email],
+            [
+                'name' => 'Super Admin',
+                'password' => Hash::make($password),
+                'created_at' => Carbon::now(),
+            ]
+        );
 
-        $user->assignRole([$role->id]);
+        $role = Role::firstOrCreate(['name' => 'Superadmin', 'guard_name' => 'web']);
+        $permissions = Permission::pluck('id', 'id')->all();
+        $role->syncPermissions($permissions);
+
+        if (! $user->hasRole($role->name)) {
+            $user->assignRole([$role->id]);
+        }
     }
 }

@@ -1,12 +1,29 @@
 <?php
 
-return [    
-    'department'                    => 'Departments',
-    'units'                         => 'Units',
-    'people'                        => 'People',
-    'levels'                        => 'Levels',
-    'attendances'                   => 'Attendances',
-    'app_setting'                   => 'App Setting',
-    'reports'                       => 'Reports',
-    'export'                        => 'Export',
+return [
+
+    'important'                     => 'Important',
+    'warning'                       => 'Warning',
+    'information'                   => 'Information',
+    'settings'                      => 'Settings',
+    'settings_admin'                => 'Admin',
+    'logs'                          => 'Logs',
+    'user_access'                   => 'User Access',
+    'settings_users'                => 'Users',
+    'settings_roles'                => 'Roles',
+    'settings_permissions'          => 'Permissions',
+    'home'                          => 'Home',
+    'users'                         => 'Users',
+    'roles'                         => 'Roles',
+    'permissions'                   => 'Permissions',
+    'system'                        => 'System',
+    'show'                          => 'Show',
+    'create'                        => 'Create',
+    'edit'                          => 'Edit',
+    'update'                        => 'Update',
+    'delete'                        => 'Delete',
+    'index'                         => 'Index',
+    'store'                         => 'Store',
+    'restore'                       => 'Restore',
+    'preview'                       => 'Preview',
 ];
