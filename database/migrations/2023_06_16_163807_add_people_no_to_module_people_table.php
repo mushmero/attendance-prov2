@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('module_people', function (Blueprint $table) {            
+        Schema::table('module_people', function (Blueprint $table) {
             $table->string('people_no')->after('user_id');
         });
     }

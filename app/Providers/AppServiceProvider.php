@@ -1,8 +1,22 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Providers;
 
+use App\Listeners\LoginSuccess;
+use App\Listeners\LogoutSuccess;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\Logout;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
+use JeroenNoten\LaravelAdminLte\AdminLte;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -19,6 +33,28 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        View::addNamespace('lapdash', resource_path('views/lapdash'));
+        View::composer('lapdash::page', function (\Illuminate\View\View $v): void {
+            $v->with('adminlte', $this->app->make(AdminLte::class));
+        });
+
+        if (config('app.force_https')) {
+            URL::forceScheme('https');
+        }
+
+        Password::defaults(function () {
+            $rule = Password::min(12)->mixedCase()->numbers()->symbols();
+
+            return $this->app->environment('testing')
+                ? $rule
+                : $rule->uncompromised();
+        });
+
+        Event::listen(Login::class, LoginSuccess::class);
+        Event::listen(Logout::class, LogoutSuccess::class);
+
+        RateLimiter::for('api', static function (Request $request): Limit {
+            return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
+        });
     }
 }
