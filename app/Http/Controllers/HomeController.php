@@ -5,7 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ChartFilterRequest;
+use App\Models\Attendance;
+use App\Models\AttendanceRegularization;
+use App\Models\LeaveRequest;
+use App\Models\People;
 use App\Services\AttendanceReportService;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -70,11 +75,39 @@ class HomeController extends Controller
             'Custom',
         ];
 
+        $userId = auth()->id();
+        $todayStr = Carbon::today()->toDateString();
+        $ownedPeopleNos = People::query()
+            ->where('user_id', $userId)
+            ->pluck('people_no');
+
+        $absentToday = $ownedPeopleNos->isEmpty()
+            ? 0
+            : Attendance::query()
+                ->whereIn('people_no', $ownedPeopleNos)
+                ->where('status', 'Absent')
+                ->where(function ($query) use ($todayStr): void {
+                    $query->whereDate('scheduled_in', $todayStr)
+                        ->orWhereDate('created_at', $todayStr);
+                })
+                ->count();
+
+        $pendingApprovals = LeaveRequest::query()
+            ->where('user_id', $userId)
+            ->where('status', LeaveRequest::STATUS_PENDING)
+            ->count()
+            + AttendanceRegularization::query()
+                ->where('user_id', $userId)
+                ->where('status', AttendanceRegularization::STATUS_PENDING)
+                ->count();
+
         return view('home', [
             'title' => $this->title,
             'statCard' => $cardCounter,
             'callouts' => $callouts,
             'range' => $range,
+            'absentToday' => $absentToday,
+            'pendingApprovals' => $pendingApprovals,
         ]);
     }
 

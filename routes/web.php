@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Module\AppSettingController;
+use App\Http\Controllers\Module\AttendanceRegularizationsController;
 use App\Http\Controllers\Module\AttendancesController;
 use App\Http\Controllers\Module\DepartmentsController;
 use App\Http\Controllers\Module\HolidaysController;
+use App\Http\Controllers\Module\LeaveRequestsController;
+use App\Http\Controllers\Module\LeaveTypesController;
 use App\Http\Controllers\Module\LevelsController;
 use App\Http\Controllers\Module\PeopleController;
 use App\Http\Controllers\Module\ReportsController;
@@ -117,6 +120,39 @@ Route::middleware(['web', 'auth'])->group(static function (): void {
             Route::put('/{id}', [HolidaysController::class, 'update'])->name('holidays.update');
             Route::get('/{id}/show', [HolidaysController::class, 'show'])->name('holidays.show');
             Route::delete('/{id}', [HolidaysController::class, 'destroy'])->name('holidays.delete');
+        });
+
+        Route::prefix('leave_types')->group(static function (): void {
+            Route::get('/', [LeaveTypesController::class, 'index'])->name('leave_types');
+            Route::post('/', [LeaveTypesController::class, 'store'])->name('leave_types.store');
+            Route::get('/create', [LeaveTypesController::class, 'create'])->name('leave_types.create');
+            Route::get('/{id}/edit', [LeaveTypesController::class, 'edit'])->name('leave_types.edit');
+            Route::put('/{id}', [LeaveTypesController::class, 'update'])->name('leave_types.update');
+            Route::get('/{id}/show', [LeaveTypesController::class, 'show'])->name('leave_types.show');
+            Route::delete('/{id}', [LeaveTypesController::class, 'destroy'])->name('leave_types.delete');
+        });
+
+        Route::prefix('leave_requests')->group(static function (): void {
+            Route::get('/', [LeaveRequestsController::class, 'index'])->name('leave_requests');
+            Route::post('/', [LeaveRequestsController::class, 'store'])->name('leave_requests.store');
+            Route::get('/create', [LeaveRequestsController::class, 'create'])->name('leave_requests.create');
+            Route::get('/{id}/show', [LeaveRequestsController::class, 'show'])->name('leave_requests.show');
+            Route::post('/{id}/approve', [LeaveRequestsController::class, 'approve'])->name('leave_requests.approve');
+            Route::post('/{id}/reject', [LeaveRequestsController::class, 'reject'])->name('leave_requests.reject');
+            Route::post('/{id}/cancel', [LeaveRequestsController::class, 'cancel'])->name('leave_requests.cancel');
+            Route::get('/{id}/attachment', [LeaveRequestsController::class, 'downloadAttachment'])->name('leave_requests.attachment');
+            Route::delete('/{id}', [LeaveRequestsController::class, 'destroy'])->name('leave_requests.delete');
+        });
+
+        Route::prefix('regularizations')->group(static function (): void {
+            Route::get('/', [AttendanceRegularizationsController::class, 'index'])->name('regularizations');
+            Route::post('/', [AttendanceRegularizationsController::class, 'store'])->name('regularizations.store');
+            Route::get('/create', [AttendanceRegularizationsController::class, 'create'])->name('regularizations.create');
+            Route::get('/{id}/show', [AttendanceRegularizationsController::class, 'show'])->name('regularizations.show');
+            Route::post('/{id}/approve', [AttendanceRegularizationsController::class, 'approve'])->name('regularizations.approve');
+            Route::post('/{id}/reject', [AttendanceRegularizationsController::class, 'reject'])->name('regularizations.reject');
+            Route::get('/{id}/attachment', [AttendanceRegularizationsController::class, 'downloadAttachment'])->name('regularizations.attachment');
+            Route::delete('/{id}', [AttendanceRegularizationsController::class, 'destroy'])->name('regularizations.delete');
         });
     });
 

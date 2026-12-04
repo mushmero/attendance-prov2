@@ -348,6 +348,24 @@ return [
             'icon' => 'fas fa-fw fa-umbrella-beach',
             'can' => 'holidays',
         ],
+        [
+            'text' => 'Leave Types',
+            'url' => 'leave_types',
+            'icon' => 'fas fa-fw fa-tags',
+            'can' => 'leave_types',
+        ],
+        [
+            'text' => 'Leave Requests',
+            'url' => 'leave_requests',
+            'icon' => 'fas fa-fw fa-plane-departure',
+            'can' => 'leave_requests',
+        ],
+        [
+            'text' => 'Regularizations',
+            'url' => 'regularizations',
+            'icon' => 'fas fa-fw fa-user-clock',
+            'can' => 'regularizations',
+        ],
         ['config' => 'config'],
         [
             'text' => 'config',

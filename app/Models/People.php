@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
@@ -84,5 +85,20 @@ class People extends Model
     public function shiftAssignments(): MorphMany
     {
         return $this->morphMany(ShiftAssignment::class, 'assignable');
+    }
+
+    public function leaveBalances(): HasMany
+    {
+        return $this->hasMany(LeaveBalance::class, 'people_id');
+    }
+
+    public function leaveRequests(): HasMany
+    {
+        return $this->hasMany(LeaveRequest::class, 'people_id');
+    }
+
+    public function regularizations(): HasMany
+    {
+        return $this->hasMany(AttendanceRegularization::class, 'people_id');
     }
 }

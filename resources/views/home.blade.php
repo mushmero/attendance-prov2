@@ -35,6 +35,59 @@
     </div>
 
     <div class="row">
+        <div class="col-12 col-md-6 mb-3">
+            <div class="ap-kpi-card">
+                <div class="ap-kpi-header">
+                    <h2 class="ap-kpi-title">Absent Today</h2>
+                    <span class="ap-kpi-icon" aria-hidden="true">
+                        <i class="fas fa-user-times"></i>
+                    </span>
+                </div>
+                <div class="ap-kpi-metrics align-items-end">
+                    <div class="ap-kpi-metric">
+                        <span class="ap-pill {{ ($absentToday ?? 0) > 0 ? 'ap-pill-danger' : 'ap-pill-success' }}">
+                            {{ ($absentToday ?? 0) > 0 ? 'Requires Attention' : 'All Accounted' }}
+                        </span>
+                        <span id="absent-today-count" class="ap-kpi-value tabular-nums">{{ $absentToday ?? 0 }}</span>
+                    </div>
+                    <div>
+                        <a href="{{ route('attendances') }}" class="btn btn-sm btn-outline-secondary btn-flat">
+                            View Attendances <i class="fas fa-arrow-right ml-1" aria-hidden="true"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-6 mb-3">
+            <div class="ap-kpi-card">
+                <div class="ap-kpi-header">
+                    <h2 class="ap-kpi-title">Pending Approvals</h2>
+                    <span class="ap-kpi-icon" aria-hidden="true">
+                        <i class="fas fa-tasks"></i>
+                    </span>
+                </div>
+                <div class="ap-kpi-metrics align-items-end">
+                    <div class="ap-kpi-metric">
+                        <span class="ap-pill {{ ($pendingApprovals ?? 0) > 0 ? 'ap-pill-warning' : 'ap-pill-neutral' }}">
+                            Leave &amp; Regularization
+                        </span>
+                        <span id="pending-approvals-count" class="ap-kpi-value tabular-nums">{{ $pendingApprovals ?? 0 }}</span>
+                    </div>
+                    <div class="d-flex flex-wrap" style="gap: 0.4rem;">
+                        <a href="{{ route('leave_requests') }}" class="btn btn-sm btn-outline-primary btn-flat">
+                            Leave Requests
+                        </a>
+                        <a href="{{ route('regularizations') }}" class="btn btn-sm btn-outline-primary btn-flat">
+                            Regularizations
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
         <div class="col-12">
             <x-adminlte-card title="{{ $statCard['title'] }}" theme="{{ $statCard['theme'] }}" icon="{{ $statCard['icon'] }}" collapsible>
                 <div class="ap-filter-bar">
