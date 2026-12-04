@@ -1,4 +1,4 @@
-@extends('lapdash::auth.auth-page', ['auth_type' => 'login'])
+@extends('lapdash::master')
 
 @section('adminlte_css_pre')
     <link rel="stylesheet" href="{{ asset('vendor/icheck-bootstrap/icheck-bootstrap.min.css') }}">
@@ -18,91 +18,144 @@
     @php( $password_reset_url = $password_reset_url ? url($password_reset_url) : '' )
 @endif
 
-@section('auth_header', __('adminlte::adminlte.login_message'))
+@section('classes_body'){{ 'login-page' }}@stop
 
-@section('auth_body')
-@include('flash::message')
-    <form action="{{ $login_url }}" method="post">
-        @csrf
-
-        {{-- Email field --}}
-        <div class="input-group mb-3">
-            <input type="email" name="email" class="form-control @error('email') is-invalid @enderror"
-                   value="{{ old('email') }}" placeholder="{{ __('adminlte::adminlte.email') }}" autofocus>
-
-            <div class="input-group-append">
-                <div class="input-group-text">
-                    <span class="fas fa-envelope {{ config('adminlte.classes_auth_icon', '') }}"></span>
+@section('body')
+    <div class="ap-login-box">
+        <div class="card ap-auth-card mb-0">
+            {{-- Header --}}
+            <div class="ap-auth-header">
+                <div class="ap-brand-mark">
+                    @if (config('adminlte.auth_logo.enabled', false))
+                        <img src="{{ asset(config('adminlte.auth_logo.img.path')) }}"
+                             alt="{{ config('adminlte.auth_logo.img.alt') }}"
+                             class="ap-brand-logo {{ config('adminlte.auth_logo.img.class', '') }}">
+                    @else
+                        <img src="{{ asset(config('adminlte.logo_img')) }}"
+                             alt="{{ config('adminlte.logo_img_alt') }}"
+                             class="ap-brand-logo">
+                    @endif
+                    <div>
+                        <div class="ap-brand-title">{!! config('adminlte.title') !!}</div>
+                        <div class="ap-brand-subtitle">Sign in to your workspace</div>
+                    </div>
                 </div>
             </div>
 
-            @error('email')
-                <span class="invalid-feedback" role="alert">
-                    <strong>{{ $message }}</strong>
-                </span>
-            @enderror
-        </div>
+            {{-- Body --}}
+            <div class="card-body">
+                @include('flash::message')
 
-        {{-- Password field --}}
-        <div class="input-group mb-3">
-            <input type="password" name="password" class="form-control @error('password') is-invalid @enderror"
-                   placeholder="{{ __('adminlte::adminlte.password') }}">
+                <form action="{{ $login_url }}" method="post">
+                    @csrf
 
-            <div class="input-group-append">
-                <div class="input-group-text">
-                    <span class="fas fa-lock {{ config('adminlte.classes_auth_icon', '') }}"></span>
+                    {{-- Email field --}}
+                    <div class="form-group mb-3">
+                        <label for="email" class="ap-kiosk-input-label">{{ __('adminlte::adminlte.email') }}</label>
+                        <div class="input-group">
+                            <input
+                                id="email"
+                                type="email"
+                                name="email"
+                                class="form-control @error('email') is-invalid @enderror"
+                                value="{{ old('email') }}"
+                                placeholder="{{ __('adminlte::adminlte.email') }}"
+                                autocomplete="email"
+                                autofocus
+                            >
+                            <div class="input-group-append">
+                                <div class="input-group-text">
+                                    <span class="fas fa-envelope {{ config('adminlte.classes_auth_icon', '') }}"></span>
+                                </div>
+                            </div>
+                            @error('email')
+                                <span class="invalid-feedback" role="alert">
+                                    <strong>{{ $message }}</strong>
+                                </span>
+                            @enderror
+                        </div>
+                    </div>
+
+                    {{-- Password field --}}
+                    <div class="form-group mb-3">
+                        <label for="password" class="ap-kiosk-input-label">{{ __('adminlte::adminlte.password') }}</label>
+                        <div class="input-group">
+                            <input
+                                id="password"
+                                type="password"
+                                name="password"
+                                class="form-control @error('password') is-invalid @enderror"
+                                placeholder="{{ __('adminlte::adminlte.password') }}"
+                                autocomplete="current-password"
+                            >
+                            <div class="input-group-append">
+                                <button
+                                    type="button"
+                                    class="btn btn-outline-secondary ap-password-toggle js-toggle-password"
+                                    data-target="#password"
+                                    aria-label="Toggle password visibility"
+                                >
+                                    <span class="fas fa-eye" aria-hidden="true"></span>
+                                </button>
+                            </div>
+                            @error('password')
+                                <span class="invalid-feedback" role="alert">
+                                    <strong>{{ $message }}</strong>
+                                </span>
+                            @enderror
+                        </div>
+                    </div>
+
+                    {{-- Remember & Submit --}}
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <div class="icheck-primary" title="{{ __('adminlte::adminlte.remember_me_hint') }}">
+                            <input type="checkbox" name="remember" id="remember" {{ old('remember') ? 'checked' : '' }}>
+                            <label for="remember" class="mb-0">
+                                {{ __('adminlte::adminlte.remember_me') }}
+                            </label>
+                        </div>
+
+                        @if($password_reset_url)
+                            <a href="{{ $password_reset_url }}" class="small font-weight-medium">
+                                {{ __('adminlte::adminlte.i_forgot_my_password') }}
+                            </a>
+                        @endif
+                    </div>
+
+                    <button type="submit" class="btn btn-block {{ config('adminlte.classes_auth_btn', 'btn-primary') }} ap-kiosk-btn">
+                        <span class="fas fa-sign-in-alt" aria-hidden="true"></span>
+                        <span>{{ __('adminlte::adminlte.sign_in') }}</span>
+                    </button>
+                </form>
+
+                @if($register_url)
+                    <p class="mt-3 mb-0 text-center small">
+                        <a href="{{ $register_url }}">
+                            {{ __('adminlte::adminlte.register_a_new_membership') }}
+                        </a>
+                    </p>
+                @endif
+
+                <div class="text-center mt-4 pt-3 border-top">
+                    <a href="{{ url('/') }}" class="text-muted small font-weight-semibold">
+                        <i class="fas fa-arrow-left mr-1" aria-hidden="true"></i>Back to Attendance Kiosk
+                    </a>
                 </div>
             </div>
 
-            @error('password')
-                <span class="invalid-feedback" role="alert">
-                    <strong>{{ $message }}</strong>
-                </span>
-            @enderror
-        </div>
-
-        {{-- Login field --}}
-        <div class="row">
-            <div class="col-7">
-                <div class="icheck-primary" title="{{ __('adminlte::adminlte.remember_me_hint') }}">
-                    <input type="checkbox" name="remember" id="remember" {{ old('remember') ? 'checked' : '' }}>
-
-                    <label for="remember">
-                        {{ __('adminlte::adminlte.remember_me') }}
-                    </label>
+            {{-- Footer --}}
+            <div class="ap-auth-footer">
+                <div>
+                    <strong>{{ date('Y') . ' ' . config('app.name') }}</strong>
+                    by <a href="https://mushmero.com" target="_blank" rel="noopener noreferrer">Mushmero</a>
                 </div>
-            </div>
-
-            <div class="col-5">
-                <button type=submit class="btn btn-block {{ config('adminlte.classes_auth_btn', 'btn-flat btn-primary') }}">
-                    <span class="fas fa-sign-in-alt"></span>
-                    {{ __('adminlte::adminlte.sign_in') }}
-                </button>
+                <div class="text-xs mt-1">Version {{ App\Helpers\Helper::appVer() }}</div>
             </div>
         </div>
-
-    </form>
-
-    {{-- Password reset link --}}
-    @if($password_reset_url)
-        <p class="my-0">
-            <a href="{{ $password_reset_url }}">
-                {{ __('adminlte::adminlte.i_forgot_my_password') }}
-            </a>
-        </p>
-    @endif
-
-    {{-- Register link --}}
-    @if($register_url)
-        <p class="my-0">
-            <a href="{{ $register_url }}">
-                {{ __('adminlte::adminlte.register_a_new_membership') }}
-            </a>
-        </p>
-    @endif
+    </div>
 @stop
 
-@section('auth_footer')
-    <div class="text-center"><span><strong>{{ date('Y') .' '.config('app.name') }}</strong> by <a href="https://mushmero.com" target="_blank">Mushmero</a></span>
-    <br> <div class="text-xs">Version {{ App\Helpers\Helper::appVer() }}</div></div>
+@section('adminlte_js')
+    @stack('js')
+    @yield('js')
 @stop

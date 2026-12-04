@@ -18,8 +18,24 @@ $(document).ready(function() {
     $('div.alert').not('.alert-important').delay(3000).fadeOut(350);
 
     initConfirmActions();
+    initPasswordToggle();
+    refreshTime();
     setInterval(refreshTime, 1000);
 });
+
+function initPasswordToggle() {
+    $(document).on('click', '.js-toggle-password', function() {
+        var targetSelector = $(this).data('target');
+        var $input = $(targetSelector);
+        if (!$input.length) {
+            return;
+        }
+        var isPassword = $input.attr('type') === 'password';
+        $input.attr('type', isPassword ? 'text' : 'password');
+        var $icon = $(this).find('span, i');
+        $icon.toggleClass('fa-eye', !isPassword).toggleClass('fa-eye-slash', isPassword);
+    });
+}
 
 function initConfirmActions() {
     $(document).on('submit', 'form.js-confirm-action', function(e) {
@@ -85,8 +101,48 @@ function hideMenu(){
 }
 
 function refreshTime() {
-    var formattedString = new moment().local('Asia/Kuala_Lumpur').format('DD/MM/YYYY hh:mm:ss A');
-    $('#time').text(formattedString);
+    var $clock = $('#kiosk-clock');
+    var $date = $('#kiosk-date');
+    var $legacyTime = $('#time');
+
+    if ($clock.length || $date.length) {
+        var tz = $clock.data('timezone') || 'Asia/Kuala_Lumpur';
+        var now = new Date();
+        try {
+            if ($clock.length) {
+                $clock.text(new Intl.DateTimeFormat('en-US', {
+                    timeZone: tz,
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                    hour12: true
+                }).format(now));
+            }
+            if ($date.length) {
+                $date.text(new Intl.DateTimeFormat('en-GB', {
+                    timeZone: tz,
+                    weekday: 'long',
+                    day: '2-digit',
+                    month: 'long',
+                    year: 'numeric'
+                }).format(now));
+            }
+        } catch (e) {
+            if (typeof moment !== 'undefined') {
+                if ($clock.length) {
+                    $clock.text(new moment().format('hh:mm:ss A'));
+                }
+                if ($date.length) {
+                    $date.text(new moment().format('dddd, DD MMMM YYYY'));
+                }
+            }
+        }
+    }
+
+    if ($legacyTime.length && typeof moment !== 'undefined') {
+        var formattedString = new moment().local('Asia/Kuala_Lumpur').format('DD/MM/YYYY hh:mm:ss A');
+        $legacyTime.text(formattedString);
+    }
 }
 
 function defaultDateRangeFilter(){
@@ -304,25 +360,39 @@ function generateLineChart(resp){
                 label: 'Normal',
                 data: dataset.map(row => row.Normal),
                 fill: false,
-                borderColor: 'rgb(40,167,69)',
-                backgroundColor: 'rgb(40,167,69)',
-                tension: 0.4
+                borderColor: '#16A34A',
+                backgroundColor: '#16A34A',
+                borderWidth: 2.5,
+                pointRadius: 3,
+                pointHoverRadius: 5,
+                tension: 0.35
             },
             {
                 label: 'Late',
                 data: dataset.map(row => row.Late),
                 fill: false,
-                borderColor: 'rgb(220,53,69)',
-                backgroundColor: 'rgb(220,53,69)',
-                tension: 0.4
+                borderColor: '#DC2626',
+                backgroundColor: '#DC2626',
+                borderWidth: 2.5,
+                pointRadius: 3,
+                pointHoverRadius: 5,
+                tension: 0.35
             },
         ]
     };
     const options = {
-        maintainAspectRatio: false,        
+        maintainAspectRatio: false,
         scales: {
+            x: {
+                grid: {
+                    display: false,
+                },
+            },
             y: {
                 beginAtZero: true,
+                grid: {
+                    color: '#F1F5F9',
+                },
                 ticks: {
                     precision: 0,
                 },
