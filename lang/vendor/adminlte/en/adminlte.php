@@ -34,4 +34,11 @@ return [
     'delete'                      => 'Delete',
     'restore'                     => 'Restore',
     'preview'                     => 'Preview',
+    'save'                        => 'Save',
+    'export'                      => 'Export',
+    'submit'                      => 'Submit',
+    'cancel'                      => 'Cancel',
+    'view'                        => 'View',
+    'close'                       => 'Close',
+    'search'                      => 'Search',
 ];

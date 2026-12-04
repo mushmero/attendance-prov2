@@ -58,4 +58,19 @@ return [
     'attendance'                    => 'My Attendance',
     'leaves'                        => 'My Leaves',
     'health'                        => 'System Health',
+    'login'                         => 'Login',
+    'logout'                        => 'Logout',
+    'register'                      => 'Register',
+    'adminlte'                      => [
+        'darkmode' => [
+            'toggle' => 'Toggle Dark Mode',
+        ],
+    ],
+    'password'                      => [
+        'request' => 'Forgot Password',
+        'email'   => 'Send Reset Link',
+        'reset'   => 'Reset Password',
+        'update'  => 'Update Password',
+        'confirm' => 'Confirm Password',
+    ],
 ];
