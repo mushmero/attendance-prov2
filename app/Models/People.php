@@ -101,4 +101,9 @@ class People extends Model
     {
         return $this->hasMany(AttendanceRegularization::class, 'people_id');
     }
+
+    public function credentials(): HasMany
+    {
+        return $this->hasMany(PeopleCredential::class, 'people_id');
+    }
 }

@@ -7,11 +7,13 @@ use App\Http\Controllers\Module\AppSettingController;
 use App\Http\Controllers\Module\AttendanceRegularizationsController;
 use App\Http\Controllers\Module\AttendancesController;
 use App\Http\Controllers\Module\DepartmentsController;
+use App\Http\Controllers\Module\DevicesController;
 use App\Http\Controllers\Module\HolidaysController;
 use App\Http\Controllers\Module\LeaveRequestsController;
 use App\Http\Controllers\Module\LeaveTypesController;
 use App\Http\Controllers\Module\LevelsController;
 use App\Http\Controllers\Module\PeopleController;
+use App\Http\Controllers\Module\PeopleCredentialsController;
 use App\Http\Controllers\Module\ReportsController;
 use App\Http\Controllers\Module\ShiftAssignmentsController;
 use App\Http\Controllers\Module\ShiftsController;
@@ -153,6 +155,26 @@ Route::middleware(['web', 'auth'])->group(static function (): void {
             Route::post('/{id}/reject', [AttendanceRegularizationsController::class, 'reject'])->name('regularizations.reject');
             Route::get('/{id}/attachment', [AttendanceRegularizationsController::class, 'downloadAttachment'])->name('regularizations.attachment');
             Route::delete('/{id}', [AttendanceRegularizationsController::class, 'destroy'])->name('regularizations.delete');
+        });
+
+        Route::prefix('devices')->group(static function (): void {
+            Route::get('/', [DevicesController::class, 'index'])->name('devices');
+            Route::post('/', [DevicesController::class, 'store'])->name('devices.store');
+            Route::get('/create', [DevicesController::class, 'create'])->name('devices.create');
+            Route::get('/{id}/edit', [DevicesController::class, 'edit'])->name('devices.edit');
+            Route::put('/{id}', [DevicesController::class, 'update'])->name('devices.update');
+            Route::get('/{id}/show', [DevicesController::class, 'show'])->name('devices.show');
+            Route::post('/{id}/rotate-token', [DevicesController::class, 'rotateToken'])->name('devices.rotate_token');
+            Route::delete('/{id}', [DevicesController::class, 'destroy'])->name('devices.delete');
+        });
+
+        Route::prefix('people_credentials')->group(static function (): void {
+            Route::get('/', [PeopleCredentialsController::class, 'index'])->name('people_credentials');
+            Route::post('/', [PeopleCredentialsController::class, 'store'])->name('people_credentials.store');
+            Route::get('/create', [PeopleCredentialsController::class, 'create'])->name('people_credentials.create');
+            Route::get('/{id}/show', [PeopleCredentialsController::class, 'show'])->name('people_credentials.show');
+            Route::post('/{id}/revoke', [PeopleCredentialsController::class, 'revoke'])->name('people_credentials.revoke');
+            Route::delete('/{id}', [PeopleCredentialsController::class, 'destroy'])->name('people_credentials.delete');
         });
     });
 

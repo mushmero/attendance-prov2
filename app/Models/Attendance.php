@@ -33,6 +33,10 @@ class Attendance extends Model
                 'is_holiday',
                 'clock_method',
                 'device_id',
+                'idempotency_key',
+                'latitude',
+                'longitude',
+                'metadata',
                 'created_at',
                 'updated_at',
             ]);
@@ -60,6 +64,10 @@ class Attendance extends Model
         'is_holiday',
         'clock_method',
         'device_id',
+        'idempotency_key',
+        'latitude',
+        'longitude',
+        'metadata',
     ];
 
     /**
@@ -79,6 +87,9 @@ class Attendance extends Model
             'worked_minutes' => 'integer',
             'overtime_minutes' => 'integer',
             'is_holiday' => 'boolean',
+            'latitude' => 'float',
+            'longitude' => 'float',
+            'metadata' => 'array',
         ];
     }
 

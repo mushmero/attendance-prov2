@@ -366,6 +366,18 @@ return [
             'icon' => 'fas fa-fw fa-user-clock',
             'can' => 'regularizations',
         ],
+        [
+            'text' => 'Devices',
+            'url' => 'devices',
+            'icon' => 'fas fa-fw fa-microchip',
+            'can' => 'devices',
+        ],
+        [
+            'text' => 'Credentials',
+            'url' => 'people_credentials',
+            'icon' => 'fas fa-fw fa-id-card',
+            'can' => 'people_credentials',
+        ],
         ['config' => 'config'],
         [
             'text' => 'config',

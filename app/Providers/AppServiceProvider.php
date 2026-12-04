@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Listeners\LoginSuccess;
 use App\Listeners\LogoutSuccess;
+use App\Models\Device;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -54,7 +55,12 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(Logout::class, LogoutSuccess::class);
 
         RateLimiter::for('api', static function (Request $request): Limit {
-            return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
+            $device = $request->attributes->get('device');
+            $key = $device instanceof Device
+                ? 'device:'.$device->id
+                : ($request->user()?->id ?: $request->ip());
+
+            return Limit::perMinute(60)->by($key);
         });
     }
 }

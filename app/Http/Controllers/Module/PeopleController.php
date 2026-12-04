@@ -136,6 +136,7 @@ class PeopleController extends Controller
             'table_title' => 'Detail '.$this->title,
             'table_kpi_title' => 'Performance Index',
             'performance' => $performance,
+            'credentials' => $data->credentials()->orderByDesc('id')->get(),
         ]);
     }
 

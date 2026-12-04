@@ -55,6 +55,69 @@
                         </x-adminlte-card>
                     </div>
                 </div>
+                <div class="row">
+                    <div class="col-12">
+                        <x-adminlte-card title="Bound Hardware / NFC Credentials" theme="default" icon="fas fa-sm fa-id-badge" collapsible>
+                            @if (\App\Helpers\Helper::urlHasPermission('people_credentials'))
+                                <x-slot name="toolsSlot">
+                                    <a href="{{ route('people_credentials.create', ['people_id' => $data->id]) }}">
+                                        <x-adminlte-button class="btn-sm btn-flat" label="Bind Credential" theme="success" icon="fas fa-plus"/>
+                                    </a>
+                                </x-slot>
+                            @endif
+
+                            @if (($credentials ?? collect())->isEmpty())
+                                <p class="text-muted small mb-0">No hardware, NFC, or biometric credentials bound to this staff member yet.</p>
+                            @else
+                                <div class="table-responsive">
+                                    <table class="table table-hover table-sm mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th>Type</th>
+                                                <th>Credential UID</th>
+                                                <th>Label</th>
+                                                <th>Status</th>
+                                                <th>Revoked At</th>
+                                                <th class="text-right">Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach ($credentials as $credential)
+                                                @php
+                                                    $isCredActive = $credential->is_active && $credential->revoked_at === null;
+                                                @endphp
+                                                <tr>
+                                                    <td>
+                                                        <span class="ap-pill ap-pill-neutral">
+                                                            {{ strtoupper(str_replace('_', ' ', $credential->credential_type)) }}
+                                                        </span>
+                                                    </td>
+                                                    <td class="tabular-nums">{{ $credential->credential_uid }}</td>
+                                                    <td>{{ $credential->label ?? '-' }}</td>
+                                                    <td>
+                                                        @if ($isCredActive)
+                                                            <span class="ap-pill ap-pill-success">Active</span>
+                                                        @else
+                                                            <span class="ap-pill ap-pill-danger">Revoked</span>
+                                                        @endif
+                                                    </td>
+                                                    <td class="tabular-nums">{{ $credential->revoked_at?->format('Y-m-d H:i') ?? '-' }}</td>
+                                                    <td class="text-right">
+                                                        @if (\App\Helpers\Helper::urlHasPermission('people_credentials'))
+                                                            <a href="{{ route('people_credentials.show', $credential->id) }}" class="btn btn-xs btn-default text-teal" title="View Credential">
+                                                                <i class="fa fa-lg fa-fw fa-eye"></i>
+                                                            </a>
+                                                        @endif
+                                                    </td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            @endif
+                        </x-adminlte-card>
+                    </div>
+                </div>
                 <x-slot name="footerSlot">
                     <a href="{{ route('people') }}">
                         <x-adminlte-button class="btn-flat" label="{{ __('adminlte::adminlte.back') }}" theme="default" icon="fas fa-chevron-left"/>

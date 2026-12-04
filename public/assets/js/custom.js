@@ -19,6 +19,7 @@ $(document).ready(function() {
 
     initConfirmActions();
     initPasswordToggle();
+    initCopyText();
     initShiftAssignmentTargetSelect();
     refreshTime();
     setInterval(refreshTime, 1000);
@@ -87,6 +88,66 @@ function initPasswordToggle() {
         var $icon = $(this).find('span, i');
         $icon.toggleClass('fa-eye', !isPassword).toggleClass('fa-eye-slash', isPassword);
     });
+}
+
+function initCopyText() {
+    $(document).on('click', '.js-copy-text', function() {
+        var $btn = $(this);
+        var targetSelector = $btn.attr('data-copy-target');
+        var textToCopy = '';
+
+        if (targetSelector) {
+            var $target = $(targetSelector);
+            if ($target.length) {
+                textToCopy = $target.is('input, textarea') ? String($target.val() || '') : $target.text().trim();
+            }
+        } else if ($btn.attr('data-copy-value')) {
+            textToCopy = String($btn.attr('data-copy-value'));
+        }
+
+        if (!textToCopy) {
+            return;
+        }
+
+        var showCopiedFeedback = function() {
+            var originalLabel = $btn.attr('data-original-label') || $btn.text().trim() || 'Copy';
+            if (!$btn.attr('data-original-label')) {
+                $btn.attr('data-original-label', originalLabel);
+            }
+            $btn.text('Copied!');
+            $btn.prop('disabled', true);
+            window.setTimeout(function() {
+                $btn.text(originalLabel);
+                $btn.prop('disabled', false);
+            }, 1800);
+        };
+
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            navigator.clipboard.writeText(textToCopy).then(showCopiedFeedback).catch(function() {
+                fallbackCopyText(textToCopy, showCopiedFeedback);
+            });
+        } else {
+            fallbackCopyText(textToCopy, showCopiedFeedback);
+        }
+    });
+}
+
+function fallbackCopyText(text, onSuccess) {
+    var textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    try {
+        if (document.execCommand('copy') && typeof onSuccess === 'function') {
+            onSuccess();
+        }
+    } catch (err) {
+        // Ignore clipboard errors in restricted contexts
+    }
+    document.body.removeChild(textarea);
 }
 
 function initConfirmActions() {
