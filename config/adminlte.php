@@ -329,7 +329,10 @@ return [
             'url' => 'reports',
             'icon' => 'fas fa-fw fa-file',
         ],
-        ['header' => 'workforce'],
+        [
+            'header' => 'workforce',
+            'can' => ['shifts', 'shift_assignments', 'holidays', 'leave_types', 'leave_requests', 'regularizations', 'devices', 'people_credentials', 'branches', 'payroll_summary', 'people_import'],
+        ],
         [
             'text' => 'shifts',
             'url' => 'shifts',

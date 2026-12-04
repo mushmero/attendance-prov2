@@ -9,76 +9,90 @@
 @section('content')
     <div class="row">
         <div class="col-12">
-            <x-adminlte-card title="Role {{ $role->name }}" theme="default" icon="fas fa-sm fa-user-alt" collapsible>
-                <x-adminlte-input name="name" label="Name" fgroup-class="col-md-12 row" label-class="col-md-2 control-label" igroup-class="col-md-10" value="{{ $role->name }}" readonly/>
-                <div class="form-group col-md-12 row">
-                    <label for="permissions" class="col-md-2 control-label">Permissions</label>
-                    <div class="input-group col-md-10">
-                        <label>Sytem</label>
-                        <table class="table table-bordered">
-                            <thead>
-                                <tr>
-                                    <th>Module</th>
-                                    <th>Permissions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                            @foreach ($systemPermissions as $key => $value)
-                                <tr>
-                                    <td>{{ __('adminlte::permission.'.$key) }}</td>
-                                    <td>
-                                        @foreach ($value as $v)
-                                                <div class="icheck-red">
-                                                    <input type="checkbox" name="systemPermissions[]" id="{{ $v }}" value="{{ $v }}" {{ (in_array($v, $permittedPermissions)) ? "checked" : "" }} onclick="return false;">
-
-                                                    <label for="{{ $v }}">
-                                                        {{ $v }}
-                                                    </label>
-                                                </div>
-                                        @endforeach
-                                    </td>
-                                </tr>
-                            @endforeach
-                            </tbody>
-                        </table>
-                        <label>Modules</label>
-                        <table class="table table-bordered">
-                            <thead>
-                                <tr>
-                                    <th>Module</th>
-                                    <th colspan="{{ count(array_values($permissions)) }}">Permissions</th>
-                                </tr>
-                            </thead>
-                            @foreach ($permissions as $key => $value)
-                                <tbody>
-                                    <tr>
-                                        <td>{{ __('adminlte::permission.'.$key) }}</td>
-                                        @foreach ($value as $v)
-                                            <td>
-                                                <div class="icheck-greensea">
-                                                    <input type="checkbox" name="permissions[]" id="{{ $key.'_'.$v }}" value="{{ $key.'.'.$v }}" {{ (in_array($key.'.'.$v, $permittedPermissions) || in_array($v, $permittedPermissions)) ? "checked" : "" }} onclick="return false;">
-
-                                                    <label for="{{ $key.'_'.$v }}">
-                                                        @if ($v == $key)
-                                                            {{ __('adminlte::permission.index') }}
-                                                        @else
-                                                            {{ __('adminlte::permission.'.$v) }}
-                                                        @endif
-                                                    </label>
-                                                </div>
-                                            </td>
-                                        @endforeach
-                                    </tr>
-                                </tbody>
-                            @endforeach
-                        </table>
+            <x-adminlte-card title="Role Overview: {{ $role->name }}" theme="default" icon="fas fa-sm fa-user-alt" collapsible>
+                <div class="row align-items-center">
+                    <div class="col-12 col-md-6 mb-3 mb-md-0">
+                        <x-adminlte-input name="name" label="Role Name" fgroup-class="mb-0" value="{{ $role->name }}" readonly/>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <div class="ap-perm-toolbar justify-content-md-end">
+                            <span class="ap-pill {{ count($permittedPermissions) > 0 ? 'ap-pill-success' : 'ap-pill-neutral' }} tabular-nums">
+                                <i class="fas fa-key fa-xs"></i> {{ count($permittedPermissions) }} granted
+                            </span>
+                        </div>
                     </div>
                 </div>
                 <x-slot name="footerSlot">
                     <a href="{{ route('roles') }}">
                         <x-adminlte-button class="btn-flat" label="{{ __('adminlte::adminlte.back') }}" theme="default" icon="fas fa-chevron-left"/>
                     </a>
+                    <a href="{{ route('roles.edit', $role->id) }}">
+                        <x-adminlte-button class="btn-flat" label="Edit Role" theme="primary" icon="fas fa-pen"/>
+                    </a>
                 </x-slot>
+            </x-adminlte-card>
+
+            <x-adminlte-card title="System Permissions" theme="default" icon="fas fa-sm fa-shield-alt" collapsible>
+                <div class="row">
+                    @foreach ($systemPermissions as $key => $value)
+                        @php
+                            $sysGrantedCount = collect($value)->filter(fn ($v) => in_array($v, $permittedPermissions, true))->count();
+                        @endphp
+                        <div class="col-12">
+                            <div class="ap-role-module-card">
+                                <div class="ap-role-module-header">
+                                    <h3 class="ap-role-module-title">{{ __('adminlte::permission.'.$key) }}</h3>
+                                    <span class="ap-pill {{ $sysGrantedCount > 0 ? 'ap-pill-success' : 'ap-pill-neutral' }} tabular-nums">
+                                        {{ $sysGrantedCount }} / {{ count($value) }}
+                                    </span>
+                                </div>
+                                <div class="ap-role-module-body">
+                                    @foreach ($value as $v)
+                                        @php
+                                            $isGranted = in_array($v, $permittedPermissions, true);
+                                        @endphp
+                                        <span class="ap-pill {{ $isGranted ? 'ap-pill-success' : 'ap-pill-neutral' }}" title="{{ $isGranted ? 'Granted' : 'Not Granted' }}">
+                                            <i class="fas {{ $isGranted ? 'fa-check' : 'fa-minus' }} fa-xs"></i>
+                                            {{ __('adminlte::permission.'.$v) }}
+                                        </span>
+                                    @endforeach
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </x-adminlte-card>
+
+            <x-adminlte-card title="Module Permissions" theme="default" icon="fas fa-sm fa-th-large" collapsible>
+                <div class="row">
+                    @foreach ($permissions as $key => $value)
+                        @php
+                            $modGrantedCount = collect($value)->filter(fn ($v) => in_array($key.'.'.$v, $permittedPermissions, true) || in_array($v, $permittedPermissions, true))->count();
+                        @endphp
+                        <div class="col-12 col-md-6 col-xl-4 mb-3">
+                            <div class="ap-role-module-card">
+                                <div class="ap-role-module-header">
+                                    <h3 class="ap-role-module-title">{{ __('adminlte::permission.'.$key) }}</h3>
+                                    <span class="ap-pill {{ $modGrantedCount > 0 ? 'ap-pill-success' : 'ap-pill-neutral' }} tabular-nums">
+                                        {{ $modGrantedCount }} / {{ count($value) }}
+                                    </span>
+                                </div>
+                                <div class="ap-role-module-body">
+                                    @foreach ($value as $v)
+                                        @php
+                                            $isGranted = in_array($key.'.'.$v, $permittedPermissions, true) || in_array($v, $permittedPermissions, true);
+                                            $permLabel = $v == $key ? __('adminlte::permission.index') : __('adminlte::permission.'.$v);
+                                        @endphp
+                                        <span class="ap-pill {{ $isGranted ? 'ap-pill-success' : 'ap-pill-neutral' }}" title="{{ $isGranted ? 'Granted' : 'Not Granted' }}">
+                                            <i class="fas {{ $isGranted ? 'fa-check' : 'fa-minus' }} fa-xs"></i>
+                                            {{ $permLabel }}
+                                        </span>
+                                    @endforeach
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
             </x-adminlte-card>
         </div>
     </div>

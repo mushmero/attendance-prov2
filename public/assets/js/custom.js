@@ -21,9 +21,67 @@ $(document).ready(function() {
     initPasswordToggle();
     initCopyText();
     initShiftAssignmentTargetSelect();
+    initRolePermissionControls();
     refreshTime();
     setInterval(refreshTime, 1000);
 });
+
+function initRolePermissionControls() {
+    var $forms = $('form.js-role-form');
+    if (!$forms.length) {
+        return;
+    }
+
+    var updateRoleCounters = function($form) {
+        var $allCheckboxes = $form.find('.js-role-perm-checkbox');
+        var totalCount = $allCheckboxes.length;
+        var checkedCount = $allCheckboxes.filter(':checked').length;
+
+        $form.find('.js-selected-permissions-count').text(checkedCount + ' / ' + totalCount + ' selected');
+
+        $form.find('.js-role-module-card').each(function() {
+            var $card = $(this);
+            var $moduleBoxes = $card.find('.js-role-perm-checkbox');
+            var modTotal = $moduleBoxes.length;
+            var modChecked = $moduleBoxes.filter(':checked').length;
+            $card.find('.js-module-count').text(modChecked + ' / ' + modTotal);
+
+            var $toggleBtn = $card.find('.js-module-toggle-all');
+            if ($toggleBtn.length) {
+                $toggleBtn.text(modTotal > 0 && modChecked === modTotal ? 'Clear' : 'Select All');
+            }
+        });
+    };
+
+    $forms.each(function() {
+        updateRoleCounters($(this));
+    });
+
+    $(document).on('click', '.js-role-select-all', function() {
+        var $form = $(this).closest('form.js-role-form');
+        $form.find('.js-role-perm-checkbox').prop('checked', true);
+        updateRoleCounters($form);
+    });
+
+    $(document).on('click', '.js-role-clear-all', function() {
+        var $form = $(this).closest('form.js-role-form');
+        $form.find('.js-role-perm-checkbox').prop('checked', false);
+        updateRoleCounters($form);
+    });
+
+    $(document).on('click', '.js-module-toggle-all', function() {
+        var $card = $(this).closest('.js-role-module-card');
+        var $form = $(this).closest('form.js-role-form');
+        var $boxes = $card.find('.js-role-perm-checkbox');
+        var allChecked = $boxes.length > 0 && $boxes.filter(':checked').length === $boxes.length;
+        $boxes.prop('checked', !allChecked);
+        updateRoleCounters($form);
+    });
+
+    $(document).on('change', 'form.js-role-form .js-role-perm-checkbox', function() {
+        updateRoleCounters($(this).closest('form.js-role-form'));
+    });
+}
 
 function initShiftAssignmentTargetSelect() {
     var $forms = $('form.js-shift-assignment-form');
