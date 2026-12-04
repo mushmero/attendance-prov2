@@ -20,9 +20,11 @@ class GeneralExportArray implements FromArray, Responsable, WithHeadings
     public function __construct(
         private array $heading,
         private array $rows,
-        private string $fileName,
-        private string $writerType
+        string $fileName,
+        string $writerType
     ) {
+        $this->fileName = $fileName;
+        $this->writerType = $writerType;
         $this->rows = array_map(
             fn (array $row): array => array_map([$this, 'sanitizeCell'], $row),
             $rows
