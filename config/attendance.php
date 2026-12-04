@@ -28,4 +28,16 @@ return [
         'android_nfc',
         'mobile_app',
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | First-Run Setup Middleware Enforcement in Tests
+    |--------------------------------------------------------------------------
+    |
+    | Must remain false by default (never call app()->runningUnitTests() in
+    | config files for config:cache safety). SetupWizardTest toggles this to
+    | true at runtime to verify first-run setup redirects and locks.
+    |
+    */
+    'enforce_setup_in_tests' => false,
 ];

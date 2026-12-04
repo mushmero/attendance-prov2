@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\Autologout;
+use App\Http\Middleware\EnsureSetupCompleted;
 use App\Http\Middleware\PermissionMiddleware;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\TrustHosts;
@@ -33,6 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'autologout' => Autologout::class,
             'permission' => PermissionMiddleware::class,
             'device.auth' => VerifyDeviceSignature::class,
+            'setup.completed' => EnsureSetupCompleted::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -850,3 +850,189 @@ body.login-page {
     gap: 0.75rem;
     flex-wrap: wrap;
 }
+
+/* ==========================================================================
+   First-Run Setup Wizard
+   ========================================================================== */
+body.ap-setup-page {
+    background-color: var(--ap-bg-canvas) !important;
+    min-height: 100vh;
+    height: auto !important;
+    padding: 2rem 1rem 3rem;
+}
+
+.ap-setup-shell {
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+}
+
+.ap-setup-pending-shell {
+    width: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+}
+
+.ap-setup-topbar {
+    background-color: var(--ap-surface);
+    border: 1px solid var(--ap-border);
+    border-radius: var(--ap-radius-card);
+    padding: 1rem 1.35rem;
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.ap-setup-topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.ap-pill-primary {
+    background-color: var(--ap-primary-soft);
+    color: var(--ap-primary);
+}
+
+.ap-setup-card {
+    background-color: var(--ap-surface);
+    border: 1px solid var(--ap-border) !important;
+    border-radius: var(--ap-radius-card) !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+    margin-bottom: 1.25rem;
+    overflow: hidden;
+}
+
+.ap-setup-card-header {
+    background-color: var(--ap-bg-canvas);
+    border-bottom: 1px solid var(--ap-border);
+    padding: 0.95rem 1.35rem;
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+}
+
+.ap-setup-step-badge {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background-color: var(--ap-primary-soft);
+    color: var(--ap-primary);
+    border: 1px solid rgba(30, 64, 175, 0.18);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.ap-setup-section-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--ap-ink-heading);
+    margin: 0;
+    line-height: 1.25;
+}
+
+.ap-setup-section-desc {
+    font-size: 0.8rem;
+    color: var(--ap-ink-muted);
+    margin: 0.1rem 0 0;
+}
+
+.ap-setup-card-body {
+    padding: 1.35rem;
+}
+
+.ap-setup-label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ap-ink-body);
+    margin-bottom: 0.35rem;
+    display: block;
+}
+
+.ap-setup-hint {
+    font-size: 0.75rem;
+    color: var(--ap-ink-muted);
+    margin-top: 0.3rem;
+}
+
+.ap-workdays-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.ap-setup-info-banner {
+    background-color: var(--ap-primary-soft);
+    border: 1px solid rgba(30, 64, 175, 0.18);
+    border-radius: var(--ap-radius-control);
+    padding: 0.85rem 1rem;
+    color: var(--ap-ink-body);
+    font-size: 0.85rem;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.ap-setup-info-banner i {
+    color: var(--ap-primary);
+    margin-top: 0.15rem;
+    flex-shrink: 0;
+}
+
+.ap-setup-footer {
+    background-color: var(--ap-surface);
+    border: 1px solid var(--ap-border);
+    border-radius: var(--ap-radius-card);
+    padding: 1.1rem 1.35rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.ap-setup-lock-note {
+    font-size: 0.825rem;
+    color: var(--ap-ink-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.ap-setup-pending-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background-color: var(--ap-warning-bg);
+    color: var(--ap-warning-text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    margin-bottom: 1rem;
+}
+
+@media (max-width: 575.98px) {
+    body.ap-setup-page {
+        padding: 1rem 0.75rem 2rem;
+    }
+
+    .ap-setup-topbar,
+    .ap-setup-card-header,
+    .ap-setup-card-body,
+    .ap-setup-footer {
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+}

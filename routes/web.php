@@ -25,6 +25,7 @@ use App\Http\Controllers\Module\ShiftAssignmentsController;
 use App\Http\Controllers\Module\ShiftsController;
 use App\Http\Controllers\Module\SystemHealthController;
 use App\Http\Controllers\Module\UnitsController;
+use App\Http\Controllers\SetupController;
 use App\Http\Controllers\WelcomeController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -38,7 +39,12 @@ Auth::routes(['register' => false]);
 
 Route::get('/auth/check', static fn (): bool => Auth::check());
 
-Route::middleware(['web', 'auth'])->group(static function (): void {
+Route::middleware(['web', 'auth'])->prefix('setup')->name('setup.')->group(static function (): void {
+    Route::get('/', [SetupController::class, 'index'])->name('index');
+    Route::post('/', [SetupController::class, 'store'])->name('store');
+});
+
+Route::middleware(['web', 'auth', 'setup.completed'])->group(static function (): void {
     Route::middleware('permission')->group(static function (): void {
         Route::get('/home', [HomeController::class, 'index'])->name('home');
 

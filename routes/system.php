@@ -8,7 +8,7 @@ use App\Http\Controllers\User\RolesController;
 use App\Http\Controllers\User\UsersController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['web', 'auth', 'permission'])->group(static function (): void {
+Route::middleware(['web', 'auth', 'setup.completed', 'permission'])->group(static function (): void {
     Route::prefix('/user_access')->group(static function (): void {
         Route::get('/', [ActivityLogController::class, 'index'])->name('user_access');
         Route::get('/{id}/show', [ActivityLogController::class, 'show'])->name('user_access.show');
