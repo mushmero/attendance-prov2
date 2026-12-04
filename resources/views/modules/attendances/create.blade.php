@@ -26,7 +26,7 @@
                                 class="ap-brand-logo">
                         @endif
                         <div>
-                            <div class="ap-brand-title">{!! config('adminlte.title') !!}</div>
+                            <div class="ap-brand-title">{{ \App\Helpers\Helper::companyName() }}</div>
                             <div class="ap-brand-subtitle">Attendance Terminal</div>
                         </div>
                     </div>

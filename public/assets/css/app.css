@@ -142,12 +142,25 @@ table.dataTable td {
     font-size: 0.8375rem;
 }
 
+.nav-sidebar > li > .form-inline {
+    padding: 0.35rem 10px 0.5rem;
+    width: 100%;
+}
+
+.nav-sidebar > li > .form-inline .input-group {
+    width: 100%;
+    flex-wrap: nowrap;
+}
+
 .sidebar .form-control-sidebar {
     background-color: #1E293B !important;
     border: 1px solid #334155 !important;
     color: #F8FAFC !important;
     border-top-left-radius: var(--ap-radius-control) !important;
     border-bottom-left-radius: var(--ap-radius-control) !important;
+    min-width: 0;
+    flex: 1 1 auto;
+    height: 36px;
 }
 
 .sidebar .form-control-sidebar::placeholder {
@@ -157,9 +170,25 @@ table.dataTable td {
 .sidebar .btn-sidebar {
     background-color: #1E293B !important;
     border: 1px solid #334155 !important;
+    border-left: 0 !important;
     color: #CBD5E1 !important;
     border-top-right-radius: var(--ap-radius-control) !important;
     border-bottom-right-radius: var(--ap-radius-control) !important;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.sidebar .sidebar-search-results .list-group-item {
+    background-color: #1E293B;
+    border-color: #334155;
+    color: #E2E8F0;
+}
+
+.sidebar .sidebar-search-results .list-group-item:hover {
+    background-color: var(--ap-sidebar-hover);
+    color: #FFFFFF;
 }
 
 /* ==========================================================================

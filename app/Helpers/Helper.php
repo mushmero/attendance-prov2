@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Helpers;
 
+use App\Models\AppSetting;
 use App\Models\AppVersion;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 use PragmaRX\Countries\Package\Countries;
 
 class Helper
@@ -19,6 +22,24 @@ class Helper
         }
 
         return '1.0.0';
+    }
+
+    public static function companyName(): string
+    {
+        try {
+            return (string) Cache::remember('app:company_name', 3600, static function (): string {
+                if (Schema::hasTable('module_appsetting')) {
+                    $setting = AppSetting::query()->where('parameter', 'company_name')->first();
+                    if ($setting !== null && filled($setting->value)) {
+                        return trim((string) $setting->value);
+                    }
+                }
+
+                return (string) config('adminlte.title', config('app.name', 'Attendance Pro'));
+            });
+        } catch (\Throwable) {
+            return (string) config('adminlte.title', config('app.name', 'Attendance Pro'));
+        }
     }
 
     public static function generateRandomString(int $length = 10, string $method = 'mixed'): string

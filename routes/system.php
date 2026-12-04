@@ -38,6 +38,7 @@ Route::middleware(['web', 'auth', 'setup.completed', 'permission'])->group(stati
     Route::prefix('/settings_permissions')->group(static function (): void {
         Route::get('/', [PermissionsController::class, 'index'])->name('permissions');
         Route::post('/', [PermissionsController::class, 'store'])->name('permissions.store');
+        Route::post('/sync', [PermissionsController::class, 'sync'])->name('permissions.sync');
         Route::get('/create', [PermissionsController::class, 'create'])->name('permissions.create');
         Route::get('/{id}/edit', [PermissionsController::class, 'edit'])->name('permissions.edit');
         Route::put('/{id}', [PermissionsController::class, 'update'])->name('permissions.update');

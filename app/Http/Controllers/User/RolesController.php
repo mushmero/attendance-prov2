@@ -167,11 +167,15 @@ class RolesController extends Controller
 
         foreach (array_diff($allModules, $systemModules) as $module) {
             if (str_contains($module, '.')) {
-                $explode = explode('.', $module);
+                $explode = explode('.', $module, 2);
                 $structuredModules[$explode[0]][] = $explode[1];
             } else {
                 $structuredModules[$module][] = $module;
             }
+        }
+
+        foreach ($structuredModules as $moduleKey => $actions) {
+            $structuredModules[$moduleKey] = array_values(array_unique($actions));
         }
 
         return $structuredModules;

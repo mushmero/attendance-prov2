@@ -67,3 +67,64 @@ test('permissions:generate and permissions:syncadmin seed all route permissions 
     expect($superadmin->hasPermissionTo('shifts'))->toBeTrue();
     expect($superadmin->hasPermissionTo('system.health'))->toBeTrue();
 });
+
+test('roles edit preserves 3-segment ess permissions without duplicates or false regularizations match', function () {
+    $admin = User::create([
+        'name' => 'Role Admin 2',
+        'email' => 'role-admin-2@example.com',
+        'password' => bcrypt('StrongP@ssw0rd123!'),
+    ]);
+
+    $adminRole = Role::firstOrCreate(['name' => 'Superadmin', 'guard_name' => 'web']);
+    foreach (['roles', 'roles.edit', 'roles.update', 'regularizations'] as $perm) {
+        Permission::findOrCreate($perm, 'web');
+        $adminRole->givePermissionTo($perm);
+    }
+    $admin->assignRole($adminRole);
+
+    $targetRole = Role::create(['name' => 'Reviewer Only', 'guard_name' => 'web']);
+    $targetRole->givePermissionTo('regularizations');
+
+    $response = $this->actingAs($admin)->get(route('roles.edit', $targetRole->id));
+    $response->assertOk();
+
+    // Distinct 3-segment values & labels must appear
+    $response->assertSee('value="ess.leaves"', false);
+    $response->assertSee('value="ess.leaves.store"', false);
+    $response->assertSee('Submit Leave');
+    $response->assertSee('value="ess.regularizations"', false);
+    $response->assertSee('value="ess.regularizations.store"', false);
+    $response->assertSee('Submit Regularization');
+
+    // Having 'regularizations' must NOT mark 'ess.regularizations' checked
+    $html = $response->getContent();
+    expect($html)->toContain('id="perm_ess_regularizations" value="ess.regularizations" >');
+});
+
+test('permissions index displays grouped modules and sync endpoint registers missing routes', function () {
+    $admin = User::create([
+        'name' => 'Perm Admin',
+        'email' => 'perm-admin@example.com',
+        'password' => bcrypt('StrongP@ssw0rd123!'),
+    ]);
+
+    $adminRole = Role::firstOrCreate(['name' => 'Superadmin', 'guard_name' => 'web']);
+    foreach (['permissions', 'permissions.sync', 'permissions.show', 'permissions.edit', 'permissions.delete'] as $perm) {
+        Permission::findOrCreate($perm, 'web');
+        $adminRole->givePermissionTo($perm);
+    }
+    $admin->assignRole($adminRole);
+
+    $this->actingAs($admin)
+        ->get(route('permissions'))
+        ->assertOk()
+        ->assertSee('Grouped by Module')
+        ->assertSee('Sync Route Permissions');
+
+    $this->actingAs($admin)
+        ->post(route('permissions.sync'))
+        ->assertRedirect(route('permissions'));
+
+    expect(Permission::where('name', 'shifts')->exists())->toBeTrue();
+    expect(Permission::where('name', 'ess.leaves.store')->exists())->toBeTrue();
+});

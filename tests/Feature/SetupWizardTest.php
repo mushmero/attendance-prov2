@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Helpers\Helper;
 use App\Models\AppSetting;
 use App\Models\Branch;
 use App\Models\Departments;
@@ -290,4 +291,29 @@ test('POST /setup with invalid payload after setup is already completed returns 
             'work_days' => [],
         ])
         ->assertNotFound();
+});
+
+test('configured company_name setting overrides default app title across kiosk, login, and dashboard', function () {
+    $superadmin = createSuperadminUser();
+    Permission::findOrCreate('home', 'web');
+    Role::findByName('Superadmin', 'web')->givePermissionTo('home');
+
+    $this->get('/')->assertOk()->assertSee('Attendance Pro');
+
+    AppSetting::create([
+        'parameter' => 'company_name',
+        'value' => 'Acme Holdings Sdn Bhd',
+        'user_id' => $superadmin->id,
+    ]);
+
+    expect(Helper::companyName())->toBe('Acme Holdings Sdn Bhd');
+
+    $this->get('/')->assertOk()->assertSee('Acme Holdings Sdn Bhd');
+    $this->get('/login')->assertOk()->assertSee('Acme Holdings Sdn Bhd');
+    $this->actingAs($superadmin)->get('/home')->assertOk()->assertSee('Acme Holdings Sdn Bhd');
+
+    $setting = AppSetting::where('parameter', 'company_name')->firstOrFail();
+    $setting->update(['value' => 'Beta Corp']);
+
+    expect(Helper::companyName())->toBe('Beta Corp');
 });

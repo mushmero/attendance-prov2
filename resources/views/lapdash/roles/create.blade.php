@@ -88,15 +88,15 @@
                                                 $permVal = $key . '.' . $v;
                                                 $permId = 'perm_' . str_replace('.', '_', $key . '_' . $v);
                                                 $isChecked = in_array($permVal, $oldModulePermissions, true);
+                                                $langKey = 'adminlte::permission.' . str_replace('.', '_', $v);
+                                                $permLabel = $v === $key
+                                                    ? __('adminlte::permission.index')
+                                                    : (\Illuminate\Support\Facades\Lang::has($langKey) ? __($langKey) : ucwords(str_replace(['.', '_'], ' ', $v)));
                                             @endphp
                                             <div class="ap-perm-check">
                                                 <input type="checkbox" class="ap-perm-input js-role-perm-checkbox" name="permissions[]" id="{{ $permId }}" value="{{ $permVal }}" {{ $isChecked ? 'checked' : '' }}>
                                                 <label class="ap-perm-pill" for="{{ $permId }}">
-                                                    @if ($v == $key)
-                                                        {{ __('adminlte::permission.index') }}
-                                                    @else
-                                                        {{ __('adminlte::permission.'.$v) }}
-                                                    @endif
+                                                    {{ $permLabel }}
                                                 </label>
                                             </div>
                                         @endforeach

@@ -314,24 +314,39 @@ return [
             'type' => 'sidebar-menu-search',
             'text' => 'search',
         ],
+        ['header' => 'main_navigation'],
         [
             'text' => 'attendances',
             'url' => 'attendances',
             'icon' => 'fas fa-fw fa-calendar',
+            'can' => 'attendances',
         ],
         [
             'text' => 'people',
             'url' => 'people',
             'icon' => 'fas fa-fw fa-user-alt',
+            'can' => 'people',
         ],
         [
             'text' => 'reports',
             'url' => 'reports',
             'icon' => 'fas fa-fw fa-file',
+            'can' => 'reports',
+        ],
+        [
+            'text' => 'payroll_summary',
+            'url' => 'payroll_summary',
+            'icon' => 'fas fa-fw fa-file-invoice-dollar',
+            'can' => 'payroll_summary',
+        ],
+        [
+            'text' => 'notifications',
+            'url' => 'notifications',
+            'icon' => 'fas fa-fw fa-bell',
         ],
         [
             'header' => 'workforce',
-            'can' => ['shifts', 'shift_assignments', 'holidays', 'leave_types', 'leave_requests', 'regularizations', 'devices', 'people_credentials', 'branches', 'payroll_summary', 'people_import'],
+            'can' => ['shifts', 'shift_assignments', 'holidays', 'leave_types', 'leave_requests', 'regularizations', 'branches', 'devices', 'people_credentials', 'people_import'],
         ],
         [
             'text' => 'shifts',
@@ -370,6 +385,12 @@ return [
             'can' => 'regularizations',
         ],
         [
+            'text' => 'branches',
+            'url' => 'branches',
+            'icon' => 'fas fa-fw fa-code-branch',
+            'can' => 'branches',
+        ],
+        [
             'text' => 'devices',
             'url' => 'devices',
             'icon' => 'fas fa-fw fa-microchip',
@@ -382,24 +403,15 @@ return [
             'can' => 'people_credentials',
         ],
         [
-            'text' => 'branches',
-            'url' => 'branches',
-            'icon' => 'fas fa-fw fa-code-branch',
-            'can' => 'branches',
-        ],
-        [
-            'text' => 'payroll_summary',
-            'url' => 'payroll_summary',
-            'icon' => 'fas fa-fw fa-file-invoice-dollar',
-            'can' => 'payroll_summary',
-        ],
-        [
             'text' => 'people_import',
             'url' => 'people_import',
             'icon' => 'fas fa-fw fa-file-upload',
             'can' => 'people_import',
         ],
-        ['header' => 'self_service'],
+        [
+            'header' => 'self_service',
+            'can' => ['ess.attendance', 'ess.leaves', 'ess.regularizations'],
+        ],
         [
             'text' => 'my_attendance',
             'url' => 'my-attendance',
@@ -419,67 +431,79 @@ return [
             'can' => 'ess.regularizations',
         ],
         [
-            'text' => 'notifications',
-            'url' => 'notifications',
-            'icon' => 'fas fa-fw fa-bell',
+            'header' => 'configuration',
+            'can' => ['levels', 'department', 'units', 'app_setting'],
         ],
-        ['header' => 'configuration'],
         [
             'text' => 'config',
             'icon' => 'fas fa-fw fa-tools',
+            'can' => ['levels', 'department', 'units', 'app_setting'],
             'submenu' => [
                 [
                     'text' => 'levels',
                     'url' => 'levels',
                     'icon' => 'fas fa-fw fa-tasks',
+                    'can' => 'levels',
                 ],
                 [
                     'text' => 'department',
                     'url' => 'department',
                     'icon' => 'fas fa-fw fa-building',
+                    'can' => 'department',
                 ],
                 [
                     'text' => 'units',
                     'url' => 'units',
                     'icon' => 'fas fa-fw fa-building',
+                    'can' => 'units',
                 ],
                 [
                     'text' => 'app_setting',
                     'url' => 'app_setting',
                     'icon' => 'fas fa-fw fa-toolbox',
+                    'can' => 'app_setting',
                 ],
             ],
         ],
-        ['header' => 'admin_setting'],
+        [
+            'header' => 'admin_setting',
+            'can' => ['users', 'roles', 'permissions', 'user_access', 'system.health'],
+        ],
         [
             'text' => 'settings',
             'icon' => 'fas fa-fw fa-cog',
+            'can' => ['users', 'roles', 'permissions'],
             'submenu' => [
                 [
                     'text' => 'settings_users',
                     'url' => 'settings_users',
                     'icon' => 'fas fa-fw fa-user',
+                    'can' => 'users',
                 ],
                 [
                     'text' => 'settings_roles',
                     'url' => 'settings_roles',
                     'icon' => 'fas fa-fw fa-user-cog',
+                    'can' => 'roles',
                 ],
                 [
                     'text' => 'settings_permissions',
                     'url' => 'settings_permissions',
                     'icon' => 'fas fa-fw fa-user-shield',
+                    'can' => 'permissions',
                 ],
             ],
         ],
         [
             'text' => 'logs',
             'icon' => 'fas fa-fw fa-list',
+            'can' => 'user_access',
             'submenu' => [
                 [
                     'text' => 'user_access',
                     'url' => 'user_access',
                     'icon' => 'fas fa-fw fa-file-alt',
+                    'can' => 'user_access',
                 ],
             ],
         ],

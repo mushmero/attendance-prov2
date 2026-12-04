@@ -67,7 +67,7 @@
                 <div class="row">
                     @foreach ($permissions as $key => $value)
                         @php
-                            $modGrantedCount = collect($value)->filter(fn ($v) => in_array($key.'.'.$v, $permittedPermissions, true) || in_array($v, $permittedPermissions, true))->count();
+                            $modGrantedCount = collect($value)->filter(fn ($v) => in_array($key.'.'.$v, $permittedPermissions, true) || ($v === $key && in_array($v, $permittedPermissions, true)))->count();
                         @endphp
                         <div class="col-12 col-md-6 col-xl-4 mb-3">
                             <div class="ap-role-module-card">
@@ -80,8 +80,11 @@
                                 <div class="ap-role-module-body">
                                     @foreach ($value as $v)
                                         @php
-                                            $isGranted = in_array($key.'.'.$v, $permittedPermissions, true) || in_array($v, $permittedPermissions, true);
-                                            $permLabel = $v == $key ? __('adminlte::permission.index') : __('adminlte::permission.'.$v);
+                                            $isGranted = in_array($key.'.'.$v, $permittedPermissions, true) || ($v === $key && in_array($v, $permittedPermissions, true));
+                                            $langKey = 'adminlte::permission.' . str_replace('.', '_', $v);
+                                            $permLabel = $v === $key
+                                                ? __('adminlte::permission.index')
+                                                : (\Illuminate\Support\Facades\Lang::has($langKey) ? __($langKey) : ucwords(str_replace(['.', '_'], ' ', $v)));
                                         @endphp
                                         <span class="ap-pill {{ $isGranted ? 'ap-pill-success' : 'ap-pill-neutral' }}" title="{{ $isGranted ? 'Granted' : 'Not Granted' }}">
                                             <i class="fas {{ $isGranted ? 'fa-check' : 'fa-minus' }} fa-xs"></i>

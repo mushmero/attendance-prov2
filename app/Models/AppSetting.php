@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -25,6 +26,18 @@ class AppSetting extends Model
     }
 
     protected $table = 'module_appsetting';
+
+    protected static function booted(): void
+    {
+        $clearCompanyCache = static function (self $setting): void {
+            if ($setting->parameter === 'company_name') {
+                Cache::forget('app:company_name');
+            }
+        };
+
+        static::saved($clearCompanyCache);
+        static::deleted($clearCompanyCache);
+    }
 
     /**
      * The attributes that are mass assignable.

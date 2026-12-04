@@ -15,7 +15,7 @@
     {{-- Title --}}
     <title>
         @yield('title_prefix', config('adminlte.title_prefix', ''))
-        @yield('title', config('adminlte.title', 'AdminLTE 3'))
+        @yield('title', \App\Helpers\Helper::companyName())
         @yield('title_postfix', config('adminlte.title_postfix', ''))
     </title>
 
