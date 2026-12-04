@@ -1,33 +1,32 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Module;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreAppSettingRequest;
+use App\Http\Requests\UpdateAppSettingRequest;
 use App\Models\AppSetting;
-use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\View\View;
 
 class AppSettingController extends Controller
 {
-    protected $btnEdit, $btnDelete, $btnDetails, $title;
+    protected string $title = 'App Settings';
 
-    /**
-     * Declare default template for button edit, button delete & button view
-     */
     public function __construct()
     {
         $this->middleware('autologout');
-        $this->btnEdit = config('lapdash.btn-edit');
-        $this->btnDelete = config('lapdash.btn-delete');
-        $this->btnDetails = config('lapdash.btn-view');
-        $this->title = 'App Settings';
     }
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
+
+    public function index(): View
     {
-        $data = array();
-        $array = AppSetting::all();
+        $data = [];
+        $array = AppSetting::query()
+            ->with('user')
+            ->where('user_id', auth()->id())
+            ->get();
 
         $heads = [
             'Parameter',
@@ -36,13 +35,17 @@ class AppSettingController extends Controller
             ['label' => 'Actions', 'no-export' => true, 'width' => 5],
         ];
 
-        foreach($array as $arr){
-            $data[] = array(
-                $arr->parameter,
-                $arr->value,
-                $arr->user->name,
-                '<nobr><a href="'.url('app_setting/'.$arr->id.'/edit').'">'.$this->btnEdit.'</a><a href="'.url('app_setting/'.$arr->id.'/delete').'">'.$this->btnDelete.'</a><a href="'.url('app_setting/'.$arr->id.'/show').'">'.$this->btnDetails.'</a></nobr>',
-            );
+        foreach ($array as $arr) {
+            $data[] = [
+                e($arr->parameter),
+                e((string) $arr->value),
+                e($arr->user?->name ?? ''),
+                $this->renderActionButtons(
+                    editUrl: route('app_setting.edit', $arr->id),
+                    deleteUrl: route('app_setting.delete', $arr->id),
+                    showUrl: route('app_setting.show', $arr->id),
+                ),
+            ];
         }
 
         $config = [
@@ -59,10 +62,7 @@ class AppSettingController extends Controller
         ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+    public function create(): View
     {
         return view('modules.appsetting.create', [
             'title' => $this->title,
@@ -70,42 +70,26 @@ class AppSettingController extends Controller
         ]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    public function store(StoreAppSettingRequest $request): RedirectResponse
     {
-        $this->validate($request, [
-            'parameter' => 'required|unique:module_appsetting',
-        ]);
-
-        $data = $request->all();
-
         $store = AppSetting::create([
-            'parameter' => $data['parameter'],
-            'value' => $data['value'],
-            'user_id' => auth()->user()->id,
+            'parameter' => $request->validated('parameter'),
+            'value' => $request->validated('value'),
+            'user_id' => auth()->id(),
         ]);
 
-        if($store){
-            flash(
-                $this->title.' created successfully',
-            )->success();
-        }else{
-            flash(
-                'Unable to create '.$this->title,
-            )->error();
+        if ($store) {
+            flash($this->title.' created successfully')->success();
+        } else {
+            flash('Unable to create '.$this->title)->error();
         }
 
         return back();
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
+    public function show(string $id): View
     {
-        $data = AppSetting::where('id', $id)->firstOrFail();
+        $data = $this->findOwnedOrFail($id);
 
         return view('modules.appsetting.show', [
             'data' => $data,
@@ -114,12 +98,9 @@ class AppSettingController extends Controller
         ]);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
+    public function edit(string $id): View
     {
-        $data = AppSetting::where('id', $id)->firstOrFail();
+        $data = $this->findOwnedOrFail($id);
 
         return view('modules.appsetting.edit', [
             'data' => $data,
@@ -128,43 +109,38 @@ class AppSettingController extends Controller
         ]);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
+    public function update(UpdateAppSettingRequest $request, string $id): RedirectResponse
     {
-        $this->validate($request, [
-            'parameter' => 'required|unique:module_appsetting',
+        $setting = $this->findOwnedOrFail($id);
+
+        $updated = $setting->update([
+            'parameter' => $request->validated('parameter'),
+            'value' => $request->validated('value'),
         ]);
 
-        $data['parameter'] = $request->input('parameter');
-        $data['value'] = $request->input('value');
-        $data['user_id'] = auth()->user()->id;
-
-        $update = AppSetting::find($id)->update($data);
-
-        if($update){
-            flash(
-                $this->title.' updated successfully',
-            )->success();
-        }else{
-            flash(
-                'Unable to update '.$this->title,
-            )->error();
+        if ($updated) {
+            flash($this->title.' updated successfully')->success();
+        } else {
+            flash('Unable to update '.$this->title)->error();
         }
 
-         return back();
+        return back();
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
+    public function destroy(string $id): RedirectResponse
     {
-        AppSetting::find($id)->delete();
-        flash(
-            $this->title.' deleted successfully',
-        )->success();
+        $setting = $this->findOwnedOrFail($id);
+        $setting->delete();
+
+        flash($this->title.' deleted successfully')->success();
+
         return redirect()->route('app_setting');
+    }
+
+    private function findOwnedOrFail(string $id): AppSetting
+    {
+        return AppSetting::query()
+            ->where('user_id', auth()->id())
+            ->findOrFail($id);
     }
 }

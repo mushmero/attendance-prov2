@@ -1,11 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 class Attendance extends Model
 {
@@ -14,29 +16,45 @@ class Attendance extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-        ->useLogName('Attendance')
-        ->logOnly([
-            'people_no',
-            'clock_in',
-            'clock_out',
-            'status',
-            'created_at',
-            'updated_at',
-        ]);
-    } 
+            ->useLogName('Attendance')
+            ->logOnly([
+                'people_no',
+                'clock_in',
+                'clock_out',
+                'status',
+                'clock_method',
+                'device_id',
+                'created_at',
+                'updated_at',
+            ]);
+    }
+
     protected $table = 'module_attendances';
 
     /**
      * The attributes that are mass assignable.
      *
-     * @var array<int, string>
+     * @var list<string>
      */
     protected $fillable = [
         'people_no',
         'clock_in',
         'clock_out',
         'status',
+        'clock_method',
+        'device_id',
     ];
 
-    protected $dates = ['clock_in','clock_out'];
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'clock_in' => 'datetime',
+            'clock_out' => 'datetime',
+        ];
+    }
 }

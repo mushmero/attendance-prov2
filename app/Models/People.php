@@ -4,8 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 class People extends Model
 {
@@ -14,24 +14,25 @@ class People extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-        ->useLogName('People')
-        ->logOnly([
-            'fullname',
-            'gender',
-            'address',
-            'city',
-            'postal_code',
-            'state',
-            'country',
-            'level_id',
-            'department_id',
-            'unit_id',
-            'user_id',
-            'people_no',
-            'created_at',
-            'updated_at',
-        ]);
-    } 
+            ->useLogName('People')
+            ->logOnly([
+                'fullname',
+                'gender',
+                'address',
+                'city',
+                'postal_code',
+                'state',
+                'country',
+                'level_id',
+                'department_id',
+                'unit_id',
+                'user_id',
+                'people_no',
+                'created_at',
+                'updated_at',
+            ]);
+    }
+
     protected $table = 'module_people';
 
     /**
@@ -56,26 +57,26 @@ class People extends Model
 
     public function user()
     {
-        return $this->hasOne('Mushmero\Lapdash\Models\User','id','user_id')->withTrashed();
+        return $this->hasOne(User::class, 'id', 'user_id')->withTrashed();
     }
 
     public function level()
     {
-        return $this->hasOne(Levels::class,'id','level_id');
+        return $this->hasOne(Levels::class, 'id', 'level_id');
     }
 
     public function department()
     {
-        return $this->hasOne(Departments::class,'id','department_id');
+        return $this->hasOne(Departments::class, 'id', 'department_id');
     }
 
     public function unit()
     {
-        return $this->hasOne(Units::class,'id','unit_id');
+        return $this->hasOne(Units::class, 'id', 'unit_id');
     }
 
     public function attendance()
     {
-        return $this->hasMany(Attendance::class, 'people_no','people_no');
+        return $this->hasMany(Attendance::class, 'people_no', 'people_no');
     }
 }

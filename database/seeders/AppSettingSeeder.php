@@ -3,9 +3,8 @@
 namespace Database\Seeders;
 
 use App\Models\AppSetting;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\User;
 use Illuminate\Database\Seeder;
-use Mushmero\Lapdash\Models\User;
 
 class AppSettingSeeder extends Seeder
 {
@@ -19,14 +18,14 @@ class AppSettingSeeder extends Seeder
 
     public function createClockInTimeLimit()
     {
-        $is_exist = AppSetting::where('parameter','clock_in_time_limit')->first();
-        if(!$is_exist){
+        $is_exist = AppSetting::where('parameter', 'clock_in_time_limit')->first();
+        if (! $is_exist) {
             AppSetting::create([
                 'parameter' => 'clock_in_time_limit',
                 'value' => '09:00:00',
                 'user_id' => User::role('Superadmin')->first()->id,
             ]);
-        }else{
+        } else {
             $this->command->info('Parameter exist! Skipping');
         }
     }

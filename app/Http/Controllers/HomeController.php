@@ -1,34 +1,26 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
-use App\Helpers\Helper;
-use App\Http\Traits\AttendanceTraits;
-use Carbon\Carbon;
-use DB;
+use App\Http\Requests\ChartFilterRequest;
+use App\Services\AttendanceReportService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 class HomeController extends Controller
 {
-    use AttendanceTraits;
-    private $title;
-    /**
-     * Create a new controller instance.
-     *
-     * @return void
-     */
-    public function __construct()
-    {
+    private string $title = 'Dashboard';
+
+    public function __construct(
+        private readonly AttendanceReportService $reportService,
+    ) {
         $this->middleware('autologout');
-        $this->title = 'Dashboard';
     }
 
-    /**
-     * Show the application dashboard.
-     *
-     * @return \Illuminate\Contracts\Support\Renderable
-     */
-    public function index()
+    public function index(): View
     {
         $cardCounter = [
             'title' => 'Statistic',
@@ -86,103 +78,22 @@ class HomeController extends Controller
         ]);
     }
 
-    public function getData(Request $request)
+    public function getData(Request $request): JsonResponse
     {
-        $option = $request->get('option');
-        $result = [];
-        $normal = $this->getAttendance(['status' => 'Normal']);
-        $late = $this->getAttendance(['status' => 'Late']);;
-        if($option == 'Today'){
-            $result = [
-                'normal' => $normal->whereDate('created_at',Carbon::today()->toDateString())->count(),
-                'late' => $late->whereDate('created_at',Carbon::today()->toDateString())->count(),
-            ];
-        }else if($option == 'Weekly'){
-            $result = [
-                'normal' => $normal->whereBetween(DB::raw('DATE(created_at)'), [Carbon::now()->startOfWeek()->toDateString(), Carbon::now()->endOfWeek()->toDateString()])->count(),
-                'late' => $late->whereBetween(DB::raw('DATE(created_at)'), [Carbon::now()->startOfWeek()->toDateString(), Carbon::now()->endOfWeek()->toDateString()])->count(),
-            ];
-        }else if($option == 'Monthly'){
-            $result = [
-                'normal' => $normal->whereBetween(DB::raw('DATE(created_at)'), [Carbon::now()->startOfMonth()->toDateString(), Carbon::now()->endOfMonth()->toDateString()])->count(),
-                'late' => $late->whereBetween(DB::raw('DATE(created_at)'), [Carbon::now()->startOfMonth()->toDateString(), Carbon::now()->endOfMonth()->toDateString()])->count(),
-            ];
-        }else if($option == 'Yearly'){
-            $result = [
-                'normal' => $normal->whereBetween(DB::raw('DATE(created_at)'), [Carbon::now()->startOfYear()->toDateString(), Carbon::now()->endOfYear()->toDateString()])->count(),
-                'late' => $late->whereBetween(DB::raw('DATE(created_at)'), [Carbon::now()->startOfYear()->toDateString(), Carbon::now()->endOfYear()->toDateString()])->count(),
-            ];
-        }
+        $option = (string) $request->get('option', '');
+        $result = $this->reportService->getPeriodCounts($option);
+
         return response()->json(['result' => $result]);
     }
 
-    public function getChartData(Request $request)
+    public function getChartData(ChartFilterRequest $request): JsonResponse
     {
-        $filter = $request->get('filter') ? $request->get('filter') : 'Daily';
-        $dateFrom = $request->get('fromDate');
-        $dateTo = $request->get('toDate');
-        $result = [];
-        $status = false;
-        $all = $this->getAttendance();
-        if($filter == 'Daily'){
-            $data = $all->groupBy(function($row){
-                        return Carbon::parse($row->created_at)->format('l');
-                    })
-                    ->map(function($status){
-                        return [
-                            'Normal' => $status->where('status', 'Normal'),
-                            'Late' => $status->where('status', 'Late'),
-                        ];
-                    });
-            $result['data'] = Helper::countVal($data);
-            $result['label'] = Helper::convertToLabel($data);
-            $status = true;
-        }else if($filter == 'Monthly'){
-            $data = $all->groupBy(function($row){
-                        return Carbon::parse($row->created_at)->format('F');
-                    })
-                    ->map(function($status){
-                        return [
-                            'Normal' => $status->where('status', 'Normal'),
-                            'Late' => $status->where('status', 'Late'),
-                        ];
-                    });
-            $result['data'] = Helper::countVal($data);
-            $result['label'] = Helper::convertToLabel($data);
-            $status = true;
-        }else if($filter == 'Yearly'){
-            $data = $all->groupBy(function($row){
-                        return Carbon::parse($row->created_at)->format('Y');
-                    })
-                    ->map(function($status){
-                        return [
-                            'Normal' => $status->where('status', 'Normal'),
-                            'Late' => $status->where('status', 'Late'),
-                        ];
-                    });
-            $result['data'] = Helper::countVal($data);
-            $result['label'] = Helper::convertToLabel($data);
-            $status = true;            
-        }else if($filter == 'Custom'){
-            if($dateFrom != '' && $dateTo != ''){
-                $data = $all
-                        ->whereBetween('created_at', [Carbon::parse($dateFrom.' 00:00:00')->toDateTimeString(), Carbon::parse($dateTo.' 23:59:59')->toDateTimeString()])
-                        ->groupBy(function($row){
-                            return Carbon::parse($row->created_at)->format('Y-m-d');
-                        })
-                        ->map(function($status){
-                            return [
-                                'Normal' => $status->where('status', 'Normal'),
-                                'Late' => $status->where('status', 'Late'),
-                            ];
-                        });
-                $result['data'] = Helper::countVal($data);
-                $label = count($data) > 0 ? $data : [$dateFrom => $dateFrom, $dateTo => $dateTo];
-                $result['label'] = Helper::convertToLabel($label);
-                $status = true;
-            }
-        }
-        // dd($filter, $result);
-        return response()->json(['status' => $status, 'result' => $result]);
+        $filter = (string) ($request->validated('filter') ?? 'Daily');
+        $dateFrom = $request->validated('fromDate');
+        $dateTo = $request->validated('toDate');
+
+        $response = $this->reportService->getChartSummary($filter, $dateFrom, $dateTo);
+
+        return response()->json($response);
     }
 }

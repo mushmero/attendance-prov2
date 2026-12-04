@@ -1,41 +1,38 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Module;
 
 use App\Helpers\Helper;
 use App\Http\Controllers\Controller;
-use App\Http\Traits\PeopleTraits;
+use App\Http\Requests\StorePeopleRequest;
 use App\Models\Departments;
+use App\Models\Levels;
 use App\Models\People;
 use App\Models\Units;
+use App\Services\PeopleNumberGenerator;
 use Carbon\Carbon;
-use Illuminate\Http\Request;
-use App\Models\Levels;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\View\View;
 
 class PeopleController extends Controller
 {
-    use PeopleTraits;
+    protected string $title = 'People';
 
-    protected $btnEdit, $btnDelete, $btnDetails, $title;
-
-    /**
-     * Declare default template for button edit, button delete & button view
-     */
-    public function __construct()
-    {
+    public function __construct(
+        private readonly PeopleNumberGenerator $peopleNumberGenerator,
+    ) {
         $this->middleware('autologout');
-        $this->btnEdit = config('lapdash.btn-edit');
-        $this->btnDelete = config('lapdash.btn-delete');
-        $this->btnDetails = config('lapdash.btn-view');
-        $this->title = 'People';
     }
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
+
+    public function index(): View
     {
-        $data = array();
-        $array = People::where(['user_id' => auth()->user()->id])->get();
+        $data = [];
+        $array = People::query()
+            ->with(['level', 'department', 'unit'])
+            ->where('user_id', auth()->id())
+            ->get();
 
         $heads = [
             'Fullname',
@@ -46,15 +43,19 @@ class PeopleController extends Controller
             ['label' => 'Actions', 'no-export' => true, 'width' => 5],
         ];
 
-        foreach($array as $arr){
-            $data[] = array(
-                $arr->fullname,
-                $arr->level ? $arr->level->name : '',
-                $arr->department ? $arr->department->name : '',
-                $arr->unit ? $arr->unit->name : '',
-                $arr->people_no,
-                '<nobr><a href="'.url('people/'.$arr->id.'/edit').'">'.$this->btnEdit.'</a><a href="'.url('people/'.$arr->id.'/delete').'">'.$this->btnDelete.'</a><a href="'.url('people/'.$arr->id.'/show').'">'.$this->btnDetails.'</a></nobr>',
-            );
+        foreach ($array as $arr) {
+            $data[] = [
+                e($arr->fullname),
+                e($arr->level?->name ?? ''),
+                e($arr->department?->name ?? ''),
+                e($arr->unit?->name ?? ''),
+                e($arr->people_no),
+                $this->renderActionButtons(
+                    editUrl: route('people.edit', $arr->id),
+                    deleteUrl: route('people.delete', $arr->id),
+                    showUrl: route('people.show', $arr->id),
+                ),
+            ];
         }
 
         $config = [
@@ -71,109 +72,62 @@ class PeopleController extends Controller
         ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+    public function create(): View
     {
-        $configGender = [
-            "placeholder" => "Select gender",
-            "allowClear" => true,
-        ];
-        $gender = ['Male','Female','Prefer Not To Say'];
-
-        $configCountry = [
-            "placeholder" => "Select country",
-            "allowClear" => true,
-        ];
-        $countries = Helper::getCountryList();
-
-        $configLevel = [
-            "placeholder" => "Select level",
-            "allowClear" => true,
-        ];
-        $levels = Levels::all();
-
-        $configDepartment = [
-            "placeholder" => "Select department",
-            "allowClear" => true,
-        ];
-        $departments = Departments::all();
-
-        $configUnit = [
-            "placeholder" => "Select unit",
-            "allowClear" => true,
-        ];
-        $units = Units::all();
-
-        return view('modules.people.create', [
-            'gender' => $gender,
-            'configGender' => $configGender,
-            'countries' => $countries,
-            'configCountry' => $configCountry,
-            'levels' => $levels,
-            'configLevel' => $configLevel,
-            'departments' => $departments,
-            'configDepartment' => $configDepartment,
-            'units' => $units,
-            'configUnit' => $configUnit,
-            'title' => $this->title,
-            'table_title' => 'Create '.$this->title,
-        ]);
+        return view('modules.people.create', array_merge(
+            $this->formSelectData(),
+            [
+                'title' => $this->title,
+                'table_title' => 'Create '.$this->title,
+            ]
+        ));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    public function store(StorePeopleRequest $request): RedirectResponse
     {
-        $this->validate($request, [
-            'fullname' => 'required',
-            'level' => 'required',
-        ]);
-
-        $data = $request->all();
+        $validated = $request->validated();
 
         $store = People::create([
-            'fullname' => $data['fullname'],
-            'gender' => $data['gender'],
-            'address' => $data['address'],
-            'city' => $data['city'],
-            'postal_code' => $data['postal_code'],
-            'state' => $data['state'],
-            'country' => $data['country'],
-            'level_id' => $data['level'],
-            'department_id' => $data['department'],
-            'unit_id' => $data['unit'],
-            'user_id' => auth()->user()->id,
-            'people_no' => $this->peopleNo('MY',$data['department'],$data['unit']),
+            'fullname' => $validated['fullname'],
+            'gender' => $validated['gender'] ?? null,
+            'address' => $validated['address'] ?? null,
+            'city' => $validated['city'] ?? null,
+            'postal_code' => $validated['postal_code'] ?? null,
+            'state' => $validated['state'] ?? null,
+            'country' => $validated['country'] ?? null,
+            'level_id' => $validated['level'],
+            'department_id' => $validated['department'] ?? null,
+            'unit_id' => $validated['unit'] ?? null,
+            'user_id' => auth()->id(),
+            'people_no' => $this->peopleNumberGenerator->generate(
+                'MY',
+                $validated['department'] ?? null,
+                $validated['unit'] ?? null,
+            ),
         ]);
 
-        if($store){
-            flash(
-                $this->title.' created successfully',
-            )->success();
-        }else{
-            flash(
-                'Unable to create '.$this->title,
-            )->error();
+        if ($store) {
+            flash($this->title.' created successfully')->success();
+        } else {
+            flash('Unable to create '.$this->title)->error();
         }
 
         return back();
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
+    public function show(string $id): View
     {
-        $data = People::where('id', $id)->firstOrFail();
+        $data = $this->findOwnedOrFail($id);
+
+        $now = Carbon::now();
+        $monthStart = $now->copy()->startOfMonth()->toDateTimeString();
+        $monthEnd = $now->copy()->endOfMonth()->toDateTimeString();
 
         $performance = [
-            'total_normal' => $data->attendance->where('status', 'Normal')->count(),
-            'total_late' => $data->attendance->where('status', 'Late')->count(),
-            'month_normal' => $data->attendance()->where('status','Normal')->whereMonth('created_at', Carbon::today()->format('m'))->get()->count(),
-            'month_late' => $data->attendance()->where('status','Late')->whereMonth('created_at', Carbon::today()->format('m'))->get()->count(),
+            'total_normal' => $data->attendance()->where('status', 'Normal')->count(),
+            'total_late' => $data->attendance()->where('status', 'Late')->count(),
+            'month_normal' => $data->attendance()->where('status', 'Normal')->whereBetween('created_at', [$monthStart, $monthEnd])->count(),
+            'month_late' => $data->attendance()->where('status', 'Late')->whereBetween('created_at', [$monthStart, $monthEnd])->count(),
         ];
 
         return view('modules.people.show', [
@@ -185,106 +139,80 @@ class PeopleController extends Controller
         ]);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
+    public function edit(string $id): View
     {
-        $data = People::where('id', $id)->firstOrFail();
+        $data = $this->findOwnedOrFail($id);
 
-        $configGender = [
-            "placeholder" => "Select gender",
-            "allowClear" => true,
-        ];
-        $gender = ['Male','Female','Prefer Not To Say'];
-
-        $configCountry = [
-            "placeholder" => "Select country",
-            "allowClear" => true,
-        ];
-        $countries = Helper::getCountryList();
-
-        $configLevel = [
-            "placeholder" => "Select level",
-            "allowClear" => true,
-        ];
-        $levels = Levels::all();
-
-        $configDepartment = [
-            "placeholder" => "Select department",
-            "allowClear" => true,
-        ];
-        $departments = Departments::all();
-
-        $configUnit = [
-            "placeholder" => "Select unit",
-            "allowClear" => true,
-        ];
-        $units = Units::all();
-
-        return view('modules.people.edit', [
-            'data' => $data,
-            'gender' => $gender,
-            'configGender' => $configGender,
-            'countries' => $countries,
-            'configCountry' => $configCountry,
-            'levels' => $levels,
-            'configLevel' => $configLevel,
-            'departments' => $departments,
-            'configDepartment' => $configDepartment,
-            'units' => $units,
-            'configUnit' => $configUnit,
-            'title' => $this->title,
-            'table_title' => 'Edit '.$this->title,
-        ]);
+        return view('modules.people.edit', array_merge(
+            $this->formSelectData(),
+            [
+                'data' => $data,
+                'title' => $this->title,
+                'table_title' => 'Edit '.$this->title,
+            ]
+        ));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
+    public function update(StorePeopleRequest $request, string $id): RedirectResponse
     {
-        $this->validate($request, [
-            'fullname' => 'required',
-            'level' => 'required',
+        $person = $this->findOwnedOrFail($id);
+        $validated = $request->validated();
+
+        $updated = $person->update([
+            'fullname' => $validated['fullname'],
+            'gender' => $validated['gender'] ?? null,
+            'address' => $validated['address'] ?? null,
+            'city' => $validated['city'] ?? null,
+            'postal_code' => $validated['postal_code'] ?? null,
+            'state' => $validated['state'] ?? null,
+            'country' => $validated['country'] ?? null,
+            'level_id' => $validated['level'],
+            'department_id' => $validated['department'] ?? null,
+            'unit_id' => $validated['unit'] ?? null,
         ]);
 
-        $data['fullname'] = $request->input('fullname');
-        $data['gender'] = $request->input('gender');
-        $data['address'] = $request->input('address');
-        $data['city'] = $request->input('city');
-        $data['postal_code'] = $request->input('postal_code');
-        $data['state'] = $request->input('state');
-        $data['country'] = $request->input('country');
-        $data['level_id'] = $request->input('level');
-        $data['department_id'] = $request->input('department');
-        $data['unit_id'] = $request->input('unit');
-        $data['user_id'] = auth()->user()->id;
-
-        $update = People::find($id)->update($data);
-
-        if($update){
-            flash(
-                $this->title.' updated successfully',
-            )->success();
-        }else{
-            flash(
-                'Unable to update '.$this->title,
-            )->error();
+        if ($updated) {
+            flash($this->title.' updated successfully')->success();
+        } else {
+            flash('Unable to update '.$this->title)->error();
         }
 
-         return back();
+        return back();
+    }
+
+    public function destroy(string $id): RedirectResponse
+    {
+        $person = $this->findOwnedOrFail($id);
+        $person->delete();
+
+        flash($this->title.' deleted successfully')->success();
+
+        return redirect()->route('people');
+    }
+
+    private function findOwnedOrFail(string $id): People
+    {
+        return People::query()
+            ->where('user_id', auth()->id())
+            ->findOrFail($id);
     }
 
     /**
-     * Remove the specified resource from storage.
+     * @return array<string, mixed>
      */
-    public function destroy(string $id)
+    private function formSelectData(): array
     {
-        People::find($id)->delete();
-        flash(
-            $this->title.' deleted successfully',
-        )->success();
-        return redirect()->route('units');
+        return [
+            'gender' => ['Male', 'Female', 'Prefer Not To Say'],
+            'configGender' => ['placeholder' => 'Select gender', 'allowClear' => true],
+            'countries' => Helper::getCountryList(),
+            'configCountry' => ['placeholder' => 'Select country', 'allowClear' => true],
+            'levels' => Levels::all(),
+            'configLevel' => ['placeholder' => 'Select level', 'allowClear' => true],
+            'departments' => Departments::all(),
+            'configDepartment' => ['placeholder' => 'Select department', 'allowClear' => true],
+            'units' => Units::all(),
+            'configUnit' => ['placeholder' => 'Select unit', 'allowClear' => true],
+        ];
     }
 }
