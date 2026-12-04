@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Exports;
 
 use Illuminate\Contracts\Support\Responsable;
@@ -7,27 +9,53 @@ use Maatwebsite\Excel\Concerns\Exportable;
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 
-class GeneralExportArray implements FromArray, WithHeadings, Responsable
+class GeneralExportArray implements FromArray, Responsable, WithHeadings
 {
     use Exportable;
 
-    private $heading, $rows, $fileName, $writerType;
-
-    public function __construct($header, $data, $filename, $writer)
-    {
-        $this->heading = $header;
-        $this->rows = $data;
-        $this->fileName = $filename;
-        $this->writerType = $writer;
-    }
     /**
-    * @return array
-    */
+     * @param  array<int, string>  $heading
+     * @param  array<int, array<int, mixed>>  $rows
+     */
+    public function __construct(
+        private array $heading,
+        private array $rows,
+        private string $fileName,
+        private string $writerType
+    ) {
+        $this->rows = array_map(
+            fn (array $row): array => array_map([$this, 'sanitizeCell'], $row),
+            $rows
+        );
+    }
+
+    /**
+     * Prevent CSV/Excel formula injection by prefixing dangerous leading characters.
+     */
+    private function sanitizeCell(mixed $value): mixed
+    {
+        if (! is_string($value) || $value === '') {
+            return $value;
+        }
+
+        if (preg_match('/^[=+\-@\t\r]/', $value) === 1) {
+            return "'".$value;
+        }
+
+        return $value;
+    }
+
+    /**
+     * @return array<int, array<int, mixed>>
+     */
     public function array(): array
     {
         return $this->rows;
     }
 
+    /**
+     * @return array<int, string>
+     */
     public function headings(): array
     {
         return $this->heading;
