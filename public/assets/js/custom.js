@@ -17,8 +17,43 @@ $(document).ready(function() {
     // remove aler on 3000ms
     $('div.alert').not('.alert-important').delay(3000).fadeOut(350);
 
+    initConfirmActions();
     setInterval(refreshTime, 1000);
 });
+
+function initConfirmActions() {
+    $(document).on('submit', 'form.js-confirm-action', function(e) {
+        var form = this;
+        if (form.dataset.confirmed === '1') {
+            return true;
+        }
+        e.preventDefault();
+
+        var message = form.dataset.confirm || 'Are you sure you want to proceed?';
+        var title = form.dataset.confirmTitle || 'Confirm Action';
+        var confirmText = form.dataset.confirmButton || 'Yes, proceed';
+
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                title: title,
+                text: message,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: confirmText,
+            }).then(function(result) {
+                if (result.isConfirmed) {
+                    form.dataset.confirmed = '1';
+                    form.submit();
+                }
+            });
+        } else if (window.confirm(message)) {
+            form.dataset.confirmed = '1';
+            form.submit();
+        }
+    });
+}
 
 function disabledLink()
 {
@@ -167,7 +202,7 @@ function generateNormalCounter(total, option){
         const count = parseInt($('#'+option.toLowerCase()+'-normal').text());
         const increment = target / speed;
     
-        if (count <= target) {
+        if (count < target) {
             $('#'+option.toLowerCase()+'-normal').text(Math.ceil(count+increment));
             setTimeout(updateCount, 1);
         } else {
@@ -184,7 +219,7 @@ function generateLateCounter(total, option){
         const count = parseInt($('#'+option.toLowerCase()+'-late').text());
         const increment = target / speed;
     
-        if (count <= target) {
+        if (count < target) {
             $('#'+option.toLowerCase()+'-late').text(Math.ceil(count+increment));
             setTimeout(updateCount, 1);
         } else {

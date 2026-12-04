@@ -1,5 +1,13 @@
 <?php
 
+use JeroenNoten\LaravelAdminLte\Menu\Filters\ActiveFilter;
+use JeroenNoten\LaravelAdminLte\Menu\Filters\ClassesFilter;
+use JeroenNoten\LaravelAdminLte\Menu\Filters\DataFilter;
+use JeroenNoten\LaravelAdminLte\Menu\Filters\GateFilter;
+use JeroenNoten\LaravelAdminLte\Menu\Filters\HrefFilter;
+use JeroenNoten\LaravelAdminLte\Menu\Filters\LangFilter;
+use JeroenNoten\LaravelAdminLte\Menu\Filters\SearchFilter;
+
 return [
 
     /*
@@ -292,12 +300,12 @@ return [
     'menu' => [
         // Navbar items:
         [
-            'type'         => 'navbar-search',
-            'text'         => 'search',
+            'type' => 'navbar-search',
+            'text' => 'search',
             'topnav_right' => true,
         ],
         [
-            'type'         => 'fullscreen-widget',
+            'type' => 'fullscreen-widget',
             'topnav_right' => true,
         ],
 
@@ -307,78 +315,78 @@ return [
             'text' => 'search',
         ],
         [
-            'text'  =>  'attendances',
-            'url'   =>  'attendances',
-            'icon'  =>  'fas fa-fw fa-calendar',
+            'text' => 'attendances',
+            'url' => 'attendances',
+            'icon' => 'fas fa-fw fa-calendar',
         ],
         [
-            'text'  =>  'people',
-            'url'   =>  'people',
-            'icon'  =>  'fas fa-fw fa-user-alt',
+            'text' => 'people',
+            'url' => 'people',
+            'icon' => 'fas fa-fw fa-user-alt',
         ],
         [
-            'text'  =>  'reports',
-            'url'   =>  'reports',
-            'icon'  =>  'fas fa-fw fa-file',
+            'text' => 'reports',
+            'url' => 'reports',
+            'icon' => 'fas fa-fw fa-file',
         ],
-        ['config'   =>  'config'],
+        ['config' => 'config'],
         [
-            'text'  =>  'config',
-            'icon'  =>  'fas fa-fw fa-tools',
-            'submenu'   => [
+            'text' => 'config',
+            'icon' => 'fas fa-fw fa-tools',
+            'submenu' => [
                 [
-                    'text'  =>  'levels',
-                    'url'   =>  'levels',
-                    'icon'  =>  'fas fa-fw fa-tasks',
+                    'text' => 'levels',
+                    'url' => 'levels',
+                    'icon' => 'fas fa-fw fa-tasks',
                 ],
                 [
-                    'text'  =>  'department',
-                    'url'   =>  'department',
-                    'icon'  =>  'fas fa-fw fa-building',
+                    'text' => 'department',
+                    'url' => 'department',
+                    'icon' => 'fas fa-fw fa-building',
                 ],
                 [
-                    'text'  =>  'units',
-                    'url'   =>  'units',
-                    'icon'  =>  'fas fa-fw fa-building',
+                    'text' => 'units',
+                    'url' => 'units',
+                    'icon' => 'fas fa-fw fa-building',
                 ],
                 [
-                    'text'  =>  'app_setting',
-                    'url'   =>  'app_setting',
-                    'icon'  =>  'fas fa-fw fa-toolbox',
+                    'text' => 'app_setting',
+                    'url' => 'app_setting',
+                    'icon' => 'fas fa-fw fa-toolbox',
                 ],
             ],
         ],
-        ['header'   =>  'admin_setting'],
+        ['header' => 'admin_setting'],
         [
-            'text'  =>  'settings',
-            'icon'  =>  'fas fa-fw fa-cog',
-            'submenu'   =>  [
+            'text' => 'settings',
+            'icon' => 'fas fa-fw fa-cog',
+            'submenu' => [
                 [
-                    'text'  =>  'settings_users',
-                    'url'   =>  'settings_users',
-                    'icon'  =>  'fas fa-fw fa-user',
+                    'text' => 'settings_users',
+                    'url' => 'settings_users',
+                    'icon' => 'fas fa-fw fa-user',
                 ],
                 [
-                    'text'  =>  'settings_roles',
-                    'url'   =>  'settings_roles',
-                    'icon'  =>  'fas fa-fw fa-user-cog',
+                    'text' => 'settings_roles',
+                    'url' => 'settings_roles',
+                    'icon' => 'fas fa-fw fa-user-cog',
                 ],
                 [
-                    'text'  =>  'settings_permissions',
-                    'url'   =>  'settings_permissions',
-                    'icon'  =>  'fas fa-fw fa-user-shield',
+                    'text' => 'settings_permissions',
+                    'url' => 'settings_permissions',
+                    'icon' => 'fas fa-fw fa-user-shield',
                 ],
             ],
         ],
         [
-            'text'  =>  'logs',
-            'icon'  =>  'fas fa-fw fa-list',
-            'submenu'   =>  [
+            'text' => 'logs',
+            'icon' => 'fas fa-fw fa-list',
+            'submenu' => [
                 [
-                    'text'  =>  'user_access',
-                    'url'   =>  'user_access',
-                    'icon'  =>  'fas fa-fw fa-file-alt',
-                ]
+                    'text' => 'user_access',
+                    'url' => 'user_access',
+                    'icon' => 'fas fa-fw fa-file-alt',
+                ],
             ],
         ],
     ],
@@ -396,13 +404,13 @@ return [
     */
 
     'filters' => [
-        JeroenNoten\LaravelAdminLte\Menu\Filters\GateFilter::class,
-        JeroenNoten\LaravelAdminLte\Menu\Filters\HrefFilter::class,
-        JeroenNoten\LaravelAdminLte\Menu\Filters\SearchFilter::class,
-        JeroenNoten\LaravelAdminLte\Menu\Filters\ActiveFilter::class,
-        JeroenNoten\LaravelAdminLte\Menu\Filters\ClassesFilter::class,
-        JeroenNoten\LaravelAdminLte\Menu\Filters\LangFilter::class,
-        JeroenNoten\LaravelAdminLte\Menu\Filters\DataFilter::class,
+        GateFilter::class,
+        HrefFilter::class,
+        SearchFilter::class,
+        ActiveFilter::class,
+        ClassesFilter::class,
+        LangFilter::class,
+        DataFilter::class,
     ],
 
     /*
@@ -515,7 +523,7 @@ return [
                 [
                     'type' => 'js',
                     'asset' => true,
-                    'location' => '//cdnjs.cloudflare.com/ajax/libs/Chart.js/4.3.0/chart.umd.min.js',
+                    'location' => 'vendor/chartjs/chart.umd.min.js',
                 ],
             ],
         ],
@@ -610,12 +618,12 @@ return [
                 [
                     'type' => 'js',
                     'asset' => true,
-                    'location' => '//cdnjs.cloudflare.com/ajax/libs/bootstrap-datepicker/1.10.0/js/bootstrap-datepicker.min.js',
+                    'location' => 'vendor/bootstrap-datepicker/js/bootstrap-datepicker.min.js',
                 ],
                 [
                     'type' => 'css',
                     'asset' => true,
-                    'location' => '//cdnjs.cloudflare.com/ajax/libs/bootstrap-datepicker/1.10.0/css/bootstrap-datepicker.standalone.min.css',
+                    'location' => 'vendor/bootstrap-datepicker/css/bootstrap-datepicker.standalone.min.css',
                 ],
             ],
         ],

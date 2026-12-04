@@ -75,7 +75,7 @@
                 <div class="text-center">
                     <span><strong>{{ date('Y') .' '.config('app.name') }}</strong> by <a href="https://mushmero.com" target="_blank">Mushmero</a></span>
                     <br>
-                    <div class="text-xs">Version {{ Mushmero\Lapdash\Helpers\Helper::appVer() }}</div>
+                    <div class="text-xs">Version {{ App\Helpers\Helper::appVer() }}</div>
                 </div>
             </div>
 

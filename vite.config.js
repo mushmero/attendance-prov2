@@ -11,4 +11,17 @@ export default defineConfig({
             refresh: true,
         }),
     ],
+    css: {
+        preprocessorOptions: {
+            scss: {
+                quietDeps: true,
+                silenceDeprecations: [
+                    'import',
+                    'if-function',
+                    'global-builtin',
+                    'color-functions',
+                ],
+            },
+        },
+    },
 });
