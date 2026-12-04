@@ -316,38 +316,44 @@ function refreshTime() {
     }
 }
 
-function defaultDateRangeFilter(){
-    var filter = $('#filter').val();
-    if($('.date').length > 0){
-        $('.date').datepicker({
-            format : 'yyyy-mm-dd',
-            maxDate : '+0d',
-            endDate : '+0d',
+function defaultDateRangeFilter() {
+    var $form = $('#attendanceForm');
+    if (!$form.length) {
+        return;
+    }
+
+    var $dateInputs = $form.find('.date');
+    if ($dateInputs.length > 0 && typeof $dateInputs.datepicker === 'function') {
+        $dateInputs.datepicker({
+            format: 'yyyy-mm-dd',
+            maxDate: '+0d',
+            endDate: '+0d',
             autoclose: true,
             toggleActive: true,
             orientation: 'bottom',
         });
-    
-        $('#filter').on('change', function(){
-            $('#fromDate').val('');
-            $('#toDate').val('');
-            $('#attendanceForm').submit();
-        });
-    
-        if(filter != 'Custom'){
-            $('.customDate').hide();
-            $('#fromDate').val('');
-            $('#toDate').val('');
-        }else{
-            $('.customDate').show();
-            $('.filterdate').on('change', function(){
-                if($('#fromDate').val() != '' && $('#toDate').val() != ''){
-                    $('#attendanceForm').submit();
-                }
-            });
-        }
-
     }
+
+    var syncCustomDateVisibility = function () {
+        var isCustom = $form.find('#filter').val() === 'Custom';
+        var $customDate = $form.find('.customDate');
+        if (isCustom) {
+            $customDate.removeClass('d-none').show();
+        } else {
+            $customDate.addClass('d-none').hide();
+        }
+    };
+
+    syncCustomDateVisibility();
+
+    $(document)
+        .off('change.apReportDateRange', '#attendanceForm #filter, #attendanceForm .filterdate')
+        .on('change.apReportDateRange', '#attendanceForm #filter, #attendanceForm .filterdate', function () {
+            if (this.id === 'filter' && $(this).val() !== 'Custom') {
+                $form.find('#fromDate, #toDate').val('');
+            }
+            syncCustomDateVisibility();
+        });
 }
 
 function exportData(){
@@ -400,6 +406,9 @@ function exportData(){
 }
 
 function attendanceCount(){
+    if ($('#today-normal').length === 0) {
+        return;
+    }
     var options = ['Today','Weekly','Monthly','Yearly'];
     options.forEach(option => {
         var formdata = new FormData();
@@ -407,7 +416,7 @@ function attendanceCount(){
         formdata.append('option', option);
     
         $.ajax({
-            url: 'home/data',
+            url: '/home/data',
             method: 'POST',
             data: formdata,
             processData: false,
@@ -463,7 +472,7 @@ function formatNumber(x, seperator) {
 function lineChartData(){
     var filter = $('#filter').val();
     
-    if($('.date').length > 0){
+    if($('#statistic').length > 0 && $('.date').length > 0){
         $('.date').datepicker({
             format : 'yyyy-mm-dd',
             maxDate : '+0d',
@@ -507,7 +516,7 @@ function lineChartData(){
 
 function processAjax(formData){
     $.ajax({
-        url : 'home/chartdata',
+        url : '/home/chartdata',
         method : 'POST',
         data : formData,
         processData: false,

@@ -97,4 +97,14 @@ class Attendance extends Model
     {
         return $this->belongsTo(Shift::class, 'shift_id');
     }
+
+    public function person(): BelongsTo
+    {
+        return $this->belongsTo(People::class, 'people_no', 'people_no');
+    }
+
+    public function device(): BelongsTo
+    {
+        return $this->belongsTo(Device::class, 'device_id', 'device_uid');
+    }
 }
